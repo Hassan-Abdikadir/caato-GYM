@@ -19,10 +19,28 @@ final class DB
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
+                PDO::ATTR_TIMEOUT => 8,
             ];
 
+            $isRemoteHost = !in_array($c['host'] ?? '127.0.0.1', ['127.0.0.1', 'localhost'], true);
+            if ($isRemoteHost || !empty($c['ssl'])) {
+                $caBundle = ini_get('openssl.cafile') ?: ini_get('curl.cainfo');
+                if (!$caBundle || !is_file($caBundle)) {
+                    foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'] as $cand) {
+                        if (is_file($cand)) { $caBundle = $cand; break; }
+                    }
+                }
+                if ($caBundle && is_file($caBundle)) {
+                    $opts[PDO::MYSQL_ATTR_SSL_CA] = $caBundle;
+                    $opts[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                } else {
+                    $opts[PDO::MYSQL_ATTR_SSL_CA] = '';
+                    $opts[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                }
+            }
+
             $forceSqlite = (($c['driver'] ?? '') === 'sqlite')
-                || (!empty($_ENV['VERCEL']) || !empty(getenv('VERCEL'))) && in_array($c['host'] ?? '127.0.0.1', ['127.0.0.1', 'localhost'], true);
+                || (!empty($_ENV['VERCEL']) || !empty(getenv('VERCEL'))) && !$isRemoteHost;
 
             if (!$forceSqlite) {
                 try {
@@ -30,17 +48,37 @@ final class DB
                     self::$pdo = new PDO($dsn, $user, $pass, $opts);
                     self::$driver = 'mysql';
                 } catch (PDOException $e) {
-                    // Local XAMPP automatic fallback if remote host is unreachable on localhost
-                    if (($c['host'] ?? '') !== '127.0.0.1' && ($c['host'] ?? '') !== 'localhost') {
+                    // Auto-create database on remote Cloud MySQL (e.g. TiDB Cloud) if database doesn't exist yet
+                    if ($isRemoteHost && stripos($e->getMessage(), 'Unknown database') !== false) {
                         try {
-                            $localDsn = "mysql:host=127.0.0.1;port=3306;dbname=caato_gym;charset=utf8mb4";
-                            self::$pdo = new PDO($localDsn, 'root', '', $opts);
+                            $rootPdo = new PDO("mysql:host={$c['host']};port={$c['port']};charset={$c['charset']}", $user, $pass, $opts);
+                            $dbNameSafe = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $c['name']) ?: 'caato_gym';
+                            $rootPdo->exec("CREATE DATABASE IF NOT EXISTS `$dbNameSafe` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                            $dsn = "mysql:host={$c['host']};port={$c['port']};dbname={$dbNameSafe};charset={$c['charset']}";
+                            self::$pdo = new PDO($dsn, $user, $pass, $opts);
                             self::$driver = 'mysql';
-                        } catch (Throwable $ignore) {
+                        } catch (Throwable $ce) {
+                            // fall through to local or sqlite
+                        }
+                    }
+                    if (!self::$pdo) {
+                        // Local XAMPP automatic fallback if remote host is unreachable on localhost
+                        if ($isRemoteHost) {
+                            try {
+                                $localOpts = [
+                                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                                    PDO::ATTR_EMULATE_PREPARES => false,
+                                ];
+                                $localDsn = "mysql:host=127.0.0.1;port=3306;dbname=caato_gym;charset=utf8mb4";
+                                self::$pdo = new PDO($localDsn, 'root', '', $localOpts);
+                                self::$driver = 'mysql';
+                            } catch (Throwable $ignore) {
+                                self::initSqliteFallback();
+                            }
+                        } else {
                             self::initSqliteFallback();
                         }
-                    } else {
-                        self::initSqliteFallback();
                     }
                 }
             } else {
@@ -431,6 +469,7 @@ SQL;
         static $migrated = false;
         if ($migrated) return;
         $migrated = true;
+        if (!empty($_SESSION['db_migrated_v4'])) return;
         try {
             // 1. Payment Methods: replace Cash & Zaad with EVC Plus & Salaam Bank
             $hasCash = (bool) self::val("SELECT id FROM payment_methods WHERE name='Cash' LIMIT 1");
@@ -645,6 +684,7 @@ SQL;
                     }
                 }
             }
+            $_SESSION['db_migrated_v4'] = 1;
         } catch (Throwable $e) {
             // Gracefully ignore migration errors if DB is uninitialized
         }
