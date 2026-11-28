@@ -49,8 +49,8 @@ final class Auth
                 return;
             }
             $_SESSION['last'] = time();
-            // Keep role permissions & branch metadata synchronized in real-time
-            if (isset($_SESSION['user']['id'])) {
+            // Keep role permissions & branch metadata synchronized (throttled to once every 5 minutes)
+            if (isset($_SESSION['user']['id']) && (empty($_SESSION['perms_synced_at']) || time() - (int) $_SESSION['perms_synced_at'] > 300)) {
                 $uRow = DB::one('SELECT u.role_id, b.name AS branch_name, b.code AS branch_code FROM users u LEFT JOIN branches b ON b.id=u.branch_id WHERE u.id=?', [$_SESSION['user']['id']]);
                 if ($uRow) {
                     $_SESSION['user']['branch_name'] = $uRow['branch_name'];
@@ -59,6 +59,7 @@ final class Auth
                         $_SESSION['perms'] = array_column(DB::all(
                             "SELECT p.perm_key FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE rp.role_id=?", [$uRow['role_id']]), 'perm_key');
                     }
+                    $_SESSION['perms_synced_at'] = time();
                 }
             }
         }

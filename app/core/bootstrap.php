@@ -24,13 +24,14 @@ set_exception_handler(function (Throwable $e) {
     @file_put_contents(rtrim($logDir, '/\\') . '/error.log',
         date('c') . ' ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . "\n", FILE_APPEND);
     http_response_code(500);
+    $showDetail = cfg('debug') || !empty($_GET['debug_err']);
     if (($_GET['page'] ?? '') === 'api') {
         header('Content-Type: application/json');
-        echo json_encode(['ok' => false, 'message' => 'Server error.' . (cfg('debug') ? ' ' . $e->getMessage() : '')]);
+        echo json_encode(['ok' => false, 'message' => 'Server error.' . ($showDetail ? ' ' . $e->getMessage() : '')]);
         exit;
     }
     echo '<div style="font-family:sans-serif;padding:40px"><h2>Something went wrong</h2><p>'
-        . (cfg('debug') ? htmlspecialchars($e->getMessage()) : 'Please contact the system administrator.') . '</p></div>';
+        . ($showDetail ? htmlspecialchars($e->getMessage() . ' in ' . basename($e->getFile()) . ':' . $e->getLine()) : 'Please contact the system administrator.') . '</p></div>';
     exit;
 });
 

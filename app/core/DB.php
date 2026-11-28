@@ -18,67 +18,67 @@ final class DB
             $opts = [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
+                PDO::ATTR_EMULATE_PREPARES => true,
                 PDO::ATTR_TIMEOUT => 8,
             ];
 
             $isRemoteHost = !in_array($c['host'] ?? '127.0.0.1', ['127.0.0.1', 'localhost'], true);
-            if ($isRemoteHost || !empty($c['ssl'])) {
-                $caBundle = ini_get('openssl.cafile') ?: ini_get('curl.cainfo');
-                if (!$caBundle || !is_file($caBundle)) {
-                    foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'] as $cand) {
-                        if (is_file($cand)) { $caBundle = $cand; break; }
-                    }
-                }
-                if ($caBundle && is_file($caBundle)) {
-                    $opts[PDO::MYSQL_ATTR_SSL_CA] = $caBundle;
-                    $opts[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-                } else {
-                    $opts[PDO::MYSQL_ATTR_SSL_CA] = '';
-                    $opts[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-                }
-            }
-
             $forceSqlite = (($c['driver'] ?? '') === 'sqlite')
                 || (!empty($_ENV['VERCEL']) || !empty(getenv('VERCEL'))) && !$isRemoteHost;
 
             if (!$forceSqlite) {
-                try {
-                    $dsn = "mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset={$c['charset']}";
-                    self::$pdo = new PDO($dsn, $user, $pass, $opts);
-                    self::$driver = 'mysql';
-                } catch (PDOException $e) {
-                    // Auto-create database on remote Cloud MySQL (e.g. TiDB Cloud) if database doesn't exist yet
-                    if ($isRemoteHost && stripos($e->getMessage(), 'Unknown database') !== false) {
-                        try {
-                            $rootPdo = new PDO("mysql:host={$c['host']};port={$c['port']};charset={$c['charset']}", $user, $pass, $opts);
-                            $dbNameSafe = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $c['name']) ?: 'caato_gym';
-                            $rootPdo->exec("CREATE DATABASE IF NOT EXISTS `$dbNameSafe` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-                            $dsn = "mysql:host={$c['host']};port={$c['port']};dbname={$dbNameSafe};charset={$c['charset']}";
-                            self::$pdo = new PDO($dsn, $user, $pass, $opts);
-                            self::$driver = 'mysql';
-                        } catch (Throwable $ce) {
-                            // fall through to local or sqlite
+                $dsn = "mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset={$c['charset']}";
+                $attempts = [];
+                if ($isRemoteHost || !empty($c['ssl'])) {
+                    // Attempt 1: System CA bundle + verify disabled
+                    $caBundle = ini_get('openssl.cafile') ?: ini_get('curl.cainfo');
+                    if (!$caBundle || !is_file($caBundle)) {
+                        foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'] as $cand) {
+                            if (is_file($cand)) { $caBundle = $cand; break; }
                         }
                     }
-                    if (!self::$pdo) {
-                        // Local XAMPP automatic fallback if remote host is unreachable on localhost
-                        if ($isRemoteHost) {
-                            try {
-                                $localOpts = [
-                                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                                    PDO::ATTR_EMULATE_PREPARES => false,
-                                ];
-                                $localDsn = "mysql:host=127.0.0.1;port=3306;dbname=caato_gym;charset=utf8mb4";
-                                self::$pdo = new PDO($localDsn, 'root', '', $localOpts);
-                                self::$driver = 'mysql';
-                            } catch (Throwable $ignore) {
-                                self::initSqliteFallback();
-                            }
-                        } else {
+                    if ($caBundle && is_file($caBundle)) {
+                        $o1 = $opts;
+                        $o1[PDO::MYSQL_ATTR_SSL_CA] = $caBundle;
+                        $o1[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                        $attempts[] = $o1;
+                    }
+                    // Attempt 2: Empty SSL_CA + verify disabled (works on Windows / modern mysqlnd)
+                    $o2 = $opts;
+                    $o2[PDO::MYSQL_ATTR_SSL_CA] = '';
+                    $o2[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                    $attempts[] = $o2;
+                    // Attempt 3: Only verify disabled without setting SSL_CA
+                    $o3 = $opts;
+                    $o3[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                    $attempts[] = $o3;
+                } else {
+                    $attempts[] = $opts;
+                }
+
+                $lastErr = null;
+                foreach ($attempts as $tryOpts) {
+                    try {
+                        self::$pdo = new PDO($dsn, $user, $pass, $tryOpts);
+                        self::$driver = 'mysql';
+                        break;
+                    } catch (PDOException $e) {
+                        $lastErr = $e;
+                    }
+                }
+
+                if (!self::$pdo && $lastErr) {
+                    // Local XAMPP automatic fallback if remote host is unreachable on localhost
+                    if ($isRemoteHost && empty($_ENV['VERCEL']) && empty(getenv('VERCEL'))) {
+                        try {
+                            $localDsn = "mysql:host=127.0.0.1;port=3306;dbname=caato_gym;charset=utf8mb4";
+                            self::$pdo = new PDO($localDsn, 'root', '', $opts);
+                            self::$driver = 'mysql';
+                        } catch (Throwable $ignore) {
                             self::initSqliteFallback();
                         }
+                    } else {
+                        throw $lastErr;
                     }
                 }
             } else {
@@ -87,9 +87,11 @@ final class DB
 
             if (self::$driver === 'mysql') {
                 // keep MySQL CURDATE()/NOW() on the same clock as PHP
-                self::$pdo->exec("SET time_zone = '" . date('P') . "'");
+                try { self::$pdo->exec("SET time_zone = '" . date('P') . "'"); } catch (Throwable $e) {}
             }
-            self::autoMigrate();
+            if (self::$driver === 'sqlite' || !$isRemoteHost) {
+                self::autoMigrate();
+            }
         }
         return self::$pdo;
     }
