@@ -12,6 +12,10 @@
  */
 
 // ── Load config from the app ──────────────────────────────────────────────────
+if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
+    http_response_code(403);
+    exit('Forbidden: clear_data.php is restricted to localhost.');
+}
 define('BASE_PATH', dirname(__DIR__));
 $cfgFile = BASE_PATH . '/config/config.php';
 if (!file_exists($cfgFile)) {

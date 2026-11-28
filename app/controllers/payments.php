@@ -24,7 +24,8 @@ if ($df !== '') { $w .= ' AND DATE(p.payment_date)>=?'; $p[] = $df; }
 if ($dt !== '') { $w .= ' AND DATE(p.payment_date)<=?'; $p[] = $dt; }
 if ($mt) { $w .= ' AND p.method_id=?'; $p[] = $mt; }
 $from = ' FROM payments p JOIN customers c ON c.id=p.customer_id JOIN branches b ON b.id=p.branch_id JOIN payment_methods pm ON pm.id=p.method_id JOIN memberships m ON m.id=p.membership_id JOIN membership_plans pl ON pl.id=m.plan_id';
-$sum = (float) DB::val('SELECT COALESCE(SUM(p.amount),0)' . $from . $w, $p);
-$pg = paginate((int) DB::val('SELECT COUNT(*)' . $from . $w, $p), 15);
+$agg = DB::one('SELECT COALESCE(SUM(p.amount),0) AS s, COUNT(*) AS c' . $from . $w, $p) ?: [];
+$sum = (float) ($agg['s'] ?? 0);
+$pg = paginate((int) ($agg['c'] ?? 0), 15);
 $rows = DB::all('SELECT p.*, c.full_name, c.customer_code, b.name AS branch_name, pm.name AS method, pl.name AS plan_name' . $from . $w . ' ORDER BY p.id DESC LIMIT 15 OFFSET ' . $pg['offset'], $p);
 render('payments', ['pageTitle' => 'Payments', 'tab' => $tab, 'rows' => $rows, 'pg' => $pg, 'sum' => $sum, 'methods' => $methods, 'br' => $br, 'q' => $q, 'df' => $df, 'dt' => $dt, 'mt' => $mt, 'outstanding' => 0]);

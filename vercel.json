@@ -7,16 +7,26 @@
   },
   "routes": [
     {
+      "src": "/(config|database|storage|app)(/.*)?",
+      "status": 403
+    },
+    {
+      "src": "/check\\.php",
+      "status": 403
+    },
+    {
       "src": "/assets/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=604800, immutable"
+      },
       "dest": "/assets/$1"
     },
     {
       "src": "/uploads/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=86400"
+      },
       "dest": "/uploads/$1"
-    },
-    {
-      "src": "/check\\.php",
-      "dest": "/api/check.php"
     },
     {
       "src": "/(.*)",

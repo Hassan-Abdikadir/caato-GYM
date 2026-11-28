@@ -8,10 +8,15 @@ $pg = paginate($total, 15);
 if ($pg['offset'] > 0) [$rows] = Customer::search($q, $br, $st, 15, $pg['offset']);
 
 [$sc, $sp] = scope_branch('c.registered_branch_id', $br);
+$cntRow = DB::one("SELECT
+    (SELECT COUNT(*) FROM customers c WHERE 1=1 $sc) AS total,
+    (SELECT COUNT(DISTINCT m.customer_id) FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE m.status='active' AND m.end_date>=CURDATE() $sc) AS active,
+    (SELECT COUNT(*) FROM customers c WHERE c.fingerprint_id IS NOT NULL AND c.fingerprint_id<>'' $sc) AS biometric",
+    array_merge($sp, $sp, $sp)) ?: [];
 $counts = [
-    'total' => (int) DB::val("SELECT COUNT(*) FROM customers c WHERE 1=1 $sc", $sp),
-    'active' => (int) DB::val("SELECT COUNT(DISTINCT m.customer_id) FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE m.status='active' AND m.end_date>=CURDATE() $sc", $sp),
-    'biometric' => (int) DB::val("SELECT COUNT(*) FROM customers c WHERE c.fingerprint_id IS NOT NULL AND c.fingerprint_id<>'' $sc", $sp),
+    'total' => (int) ($cntRow['total'] ?? 0),
+    'active' => (int) ($cntRow['active'] ?? 0),
+    'biometric' => (int) ($cntRow['biometric'] ?? 0),
 ];
 
 render('customers', ['pageTitle' => 'Customer Directory', 'rows' => $rows, 'pg' => $pg, 'q' => $q, 'br' => $br, 'st' => $st,

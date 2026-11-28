@@ -10,8 +10,14 @@ final class Report
 
     public static function branchStats(): array
     {
+        static $memo = null;
+        if ($memo !== null) return $memo;
+        $cacheKey = '_bstats_' . (Auth::isSuper() ? 'all' : (int) Auth::branchId());
+        if (!empty($_SESSION[$cacheKey]) && (time() - (int) ($_SESSION[$cacheKey . '_ts'] ?? 0)) < 45 && !is_post()) {
+            return $memo = $_SESSION[$cacheKey];
+        }
         [$sc, $sp] = scope_branch('b.id');
-        return DB::all("SELECT b.id, b.code, b.name, b.status,
+        $memo = DB::all("SELECT b.id, b.code, b.name, b.status,
             (SELECT u.full_name FROM users u JOIN roles r ON r.id=u.role_id WHERE u.branch_id=b.id AND r.name='branch_manager' AND u.status='active' LIMIT 1) AS manager,
             (SELECT COUNT(*) FROM employees e WHERE e.branch_id=b.id AND e.status='active') AS employees,
             (SELECT COUNT(*) FROM customers c WHERE c.registered_branch_id=b.id) AS customers,
@@ -23,6 +29,9 @@ final class Report
             (SELECT COUNT(*) FROM attendance WHERE branch_id=b.id AND attendance_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01')) AS attendance_month,
             (SELECT COUNT(*) FROM attendance WHERE branch_id=b.id AND attendance_date=CURDATE()) AS attendance_today
             FROM branches b WHERE 1=1 $sc ORDER BY b.id", $sp);
+        $_SESSION[$cacheKey] = $memo;
+        $_SESSION[$cacheKey . '_ts'] = time();
+        return $memo;
     }
 
     private static function dr(string $col, array $f, array &$w, array &$p): void

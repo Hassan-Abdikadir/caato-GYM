@@ -3,13 +3,14 @@ final class Auth
 {
     private static function tokenSecret(): string
     {
-        return getenv('APP_SECRET') ?: 'caato-os-v4-hmac-key-2026-secure';
+        return getenv('APP_SECRET') ?: 'caato-os-v4-hmac-key-2026-secure-8f93a1d7c4b2e6095a11f48e29c73d6b';
     }
 
-    private static function setAuthCookie(array $user): void
+    private static function setAuthCookie(array $user, ?array $perms = null): void
     {
         if (headers_sent()) return;
-        $payload = base64_encode((string) json_encode(['u' => $user, 't' => time()]));
+        $pList = $perms ?? ($_SESSION['perms'] ?? []);
+        $payload = base64_encode((string) json_encode(['u' => $user, 'p' => $pList, 't' => time()]));
         $sig = hash_hmac('sha256', $payload, self::tokenSecret());
         $isHttps = !empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
         setcookie('CAATOAUTH', $payload . '.' . $sig, [
@@ -37,6 +38,10 @@ final class Auth
                 $max = (int) cfg('session_minutes') * 60;
                 if (is_array($data) && !empty($data['u']['id']) && (time() - (int) ($data['t'] ?? 0)) <= $max) {
                     $_SESSION['user'] = $data['u'];
+                    if (isset($data['p']) && is_array($data['p'])) {
+                        $_SESSION['perms'] = $data['p'];
+                        $_SESSION['perms_synced_at'] = time();
+                    }
                     $_SESSION['last'] = time();
                 }
             }
@@ -49,18 +54,20 @@ final class Auth
                 return;
             }
             $_SESSION['last'] = time();
-            // Keep role permissions & branch metadata synchronized (throttled to once every 5 minutes)
-            if (isset($_SESSION['user']['id']) && (empty($_SESSION['perms_synced_at']) || time() - (int) $_SESSION['perms_synced_at'] > 300)) {
-                $uRow = DB::one('SELECT u.role_id, b.name AS branch_name, b.code AS branch_code FROM users u LEFT JOIN branches b ON b.id=u.branch_id WHERE u.id=?', [$_SESSION['user']['id']]);
-                if ($uRow) {
-                    $_SESSION['user']['branch_name'] = $uRow['branch_name'];
-                    $_SESSION['user']['branch_code'] = $uRow['branch_code'];
-                    if (!self::isSuper() && $uRow['role_id']) {
-                        $_SESSION['perms'] = array_column(DB::all(
-                            "SELECT p.perm_key FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE rp.role_id=?", [$uRow['role_id']]), 'perm_key');
-                    }
-                    $_SESSION['perms_synced_at'] = time();
+            // Keep role permissions & branch metadata synchronized (only if permissions aren't loaded yet or every 10 mins)
+            if (isset($_SESSION['user']['id']) && (!self::isSuper() && empty($_SESSION['perms']) || (time() - (int) ($_SESSION['perms_synced_at'] ?? 0) > 600))) {
+                $uRow = DB::one('SELECT u.role_id, u.status, b.name AS branch_name, b.code AS branch_code FROM users u LEFT JOIN branches b ON b.id=u.branch_id WHERE u.id=?', [$_SESSION['user']['id']]);
+                if (!$uRow || $uRow['status'] !== 'active') {
+                    self::logout();
+                    return;
                 }
+                $_SESSION['user']['branch_name'] = $uRow['branch_name'];
+                $_SESSION['user']['branch_code'] = $uRow['branch_code'];
+                if (!self::isSuper() && $uRow['role_id']) {
+                    $_SESSION['perms'] = array_column(DB::all(
+                        "SELECT p.perm_key FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE rp.role_id=?", [$uRow['role_id']]), 'perm_key');
+                }
+                $_SESSION['perms_synced_at'] = time();
             }
         }
     }
@@ -122,8 +129,9 @@ final class Auth
         ];
         $_SESSION['perms'] = array_column(DB::all(
             "SELECT p.perm_key FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE rp.role_id=?", [$u['role_id']]), 'perm_key');
+        $_SESSION['perms_synced_at'] = time();
         $_SESSION['last'] = time();
-        self::setAuthCookie($_SESSION['user']);
+        self::setAuthCookie($_SESSION['user'], $_SESSION['perms']);
         audit('login', 'user', (int) $u['id'], 'Signed in');
         return [true, 'ok'];
     }

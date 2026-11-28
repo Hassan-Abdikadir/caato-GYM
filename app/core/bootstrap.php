@@ -7,6 +7,16 @@ date_default_timezone_set(cfg('timezone') ?: 'UTC');
 ini_set('display_errors', cfg('debug') ? '1' : '0');
 error_reporting(E_ALL);
 
+if (!headers_sent()) {
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');
+    if (!empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
 $sn = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
 if ($sn === '/api' || substr($sn, -4) === '/api') {
     $sn = substr($sn, 0, -4);
@@ -24,7 +34,7 @@ set_exception_handler(function (Throwable $e) {
     @file_put_contents(rtrim($logDir, '/\\') . '/error.log',
         date('c') . ' ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . "\n", FILE_APPEND);
     http_response_code(500);
-    $showDetail = cfg('debug') || !empty($_GET['debug_err']);
+    $showDetail = (bool) cfg('debug');
     if (($_GET['page'] ?? '') === 'api') {
         header('Content-Type: application/json');
         echo json_encode(['ok' => false, 'message' => 'Server error.' . ($showDetail ? ' ' . $e->getMessage() : '')]);

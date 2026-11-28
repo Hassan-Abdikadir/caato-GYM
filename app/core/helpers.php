@@ -45,8 +45,16 @@ function setting(string $k, string $d = ''): string
 {
     static $c = null;
     if ($c === null) {
-        $c = [];
-        try { foreach (DB::all('SELECT skey, svalue FROM settings') as $r) $c[$r['skey']] = $r['svalue']; } catch (Throwable $e) {}
+        if (!empty($_SESSION['_settings_cache']) && is_array($_SESSION['_settings_cache']) && (time() - (int) ($_SESSION['_settings_ts'] ?? 0)) < 300) {
+            $c = $_SESSION['_settings_cache'];
+        } else {
+            $c = [];
+            try {
+                foreach (DB::all('SELECT skey, svalue FROM settings') as $r) $c[$r['skey']] = $r['svalue'];
+                $_SESSION['_settings_cache'] = $c;
+                $_SESSION['_settings_ts'] = time();
+            } catch (Throwable $e) {}
+        }
     }
     return $c[$k] ?? $d;
 }
@@ -57,6 +65,7 @@ function set_setting(string $k, string $v): void
     } else {
         DB::q('REPLACE INTO settings (skey, svalue) VALUES (?,?)', [$k, $v]);
     }
+    unset($_SESSION['_settings_cache'], $_SESSION['_settings_ts']);
 }
 
 function money($v): string { return setting('currency', '$') . number_format((float) $v, 2); }
@@ -148,10 +157,20 @@ function opts(array $rows, $sel, string $v = 'id', string $l = 'name', ?string $
 /** Branches the current user may pick from (Super Admin: all, others: own). */
 function branch_list(bool $activeOnly = true): array
 {
+    static $memo = [];
+    $key = (Auth::isSuper() ? 'all' : (int) Auth::branchId()) . '_' . ($activeOnly ? '1' : '0');
+    if (isset($memo[$key])) return $memo[$key];
+    $sKey = '_blist_' . $key;
+    if (!empty($_SESSION[$sKey]) && (time() - (int) ($_SESSION[$sKey . '_ts'] ?? 0)) < 120 && !is_post()) {
+        return $memo[$key] = $_SESSION[$sKey];
+    }
     $sql = 'SELECT id, name, code, status FROM branches WHERE 1=1' . ($activeOnly ? " AND status='active'" : '');
     $p = [];
     if (!Auth::isSuper()) { $sql .= ' AND id=?'; $p[] = Auth::branchId(); }
-    return DB::all($sql . ' ORDER BY id', $p);
+    $rows = DB::all($sql . ' ORDER BY id', $p);
+    $_SESSION[$sKey] = $rows;
+    $_SESSION[$sKey . '_ts'] = time();
+    return $memo[$key] = $rows;
 }
 
 /** Branch restriction fragment: non-super users are ALWAYS locked to their own branch. */

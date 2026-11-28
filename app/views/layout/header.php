@@ -26,8 +26,14 @@ $navGroups = [
     ],
 ];
 [$nsc, $nsp] = Auth::isSuper() ? ['', []] : [' AND (branch_id IS NULL OR branch_id=?)', [Auth::branchId() ?? 0]];
-$unread = (int) DB::val('SELECT COUNT(*) FROM notifications WHERE is_read=0' . $nsc, $nsp);
-$recentN = DB::all('SELECT * FROM notifications WHERE 1=1' . $nsc . ' ORDER BY id DESC LIMIT 6', $nsp);
+if (!empty($_SESSION['_notif_cache']) && (time() - (int) ($_SESSION['_notif_ts'] ?? 0)) < 45 && PAGE !== 'notifications') {
+    [$unread, $recentN] = $_SESSION['_notif_cache'];
+} else {
+    $recentN = DB::all('SELECT *, (SELECT COUNT(*) FROM notifications WHERE is_read=0' . $nsc . ') AS total_unread FROM notifications WHERE 1=1' . $nsc . ' ORDER BY id DESC LIMIT 6', array_merge($nsp, $nsp));
+    $unread = $recentN ? (int) ($recentN[0]['total_unread'] ?? 0) : 0;
+    $_SESSION['_notif_cache'] = [$unread, $recentN];
+    $_SESSION['_notif_ts'] = time();
+}
 $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
 ?>
 <!DOCTYPE html>

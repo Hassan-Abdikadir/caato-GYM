@@ -234,6 +234,48 @@
       setTimeout(() => bootstrap.Modal.getInstance(document.getElementById('myPwModal')).hide(), 1100);
     }
   };
+  // 11. Instant Navigation Progress Bar & Double-Submit Guard
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#ff5722,#06b6d4,#10b981);z-index:99999;transition:width 0.35s ease,opacity 0.2s;opacity:0;pointer-events:none;box-shadow:0 0 10px rgba(255,87,34,0.8)';
+  document.body.appendChild(bar);
+
+  const startBar = () => {
+    bar.style.opacity = '1';
+    bar.style.width = '72%';
+  };
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download') || a.hasAttribute('data-bs-toggle') || a.hasAttribute('data-confirm')) return;
+    const h = a.getAttribute('href') || '';
+    if (h.startsWith('#') || h.startsWith('javascript:') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    startBar();
+  });
+
+  document.addEventListener('submit', e => {
+    const f = e.target;
+    if (!f || f.dataset.submitting === '1') return;
+    startBar();
+    const btn = f.querySelector('button[type="submit"], button:not([type])');
+    if (btn && !btn.hasAttribute('data-confirm')) {
+      btn.style.opacity = '0.75';
+      btn.style.pointerEvents = 'none';
+    }
+  });
+
+  // Prefetch internal navigation links on hover for snappy transitions
+  const prefetched = new Set();
+  document.addEventListener('mouseover', e => {
+    const a = e.target.closest('a.nav-link[href], a.btn-topbar-quick[href]');
+    if (!a) return;
+    const url = a.href;
+    if (!url || prefetched.has(url) || url.includes('logout')) return;
+    prefetched.add(url);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = url;
+    document.head.appendChild(link);
+  }, {passive: true});
 })();
 
 window.chartColors = ['#ff5722', '#e11d48', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#64748b'];

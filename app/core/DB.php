@@ -19,7 +19,8 @@ final class DB
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => true,
-                PDO::ATTR_TIMEOUT => 8,
+                PDO::ATTR_PERSISTENT => true,
+                PDO::ATTR_TIMEOUT => 6,
             ];
 
             $isRemoteHost = !in_array($c['host'] ?? '127.0.0.1', ['127.0.0.1', 'localhost'], true);
@@ -30,7 +31,13 @@ final class DB
                 $dsn = "mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset={$c['charset']}";
                 $attempts = [];
                 if ($isRemoteHost || !empty($c['ssl'])) {
-                    // Attempt 1: System CA bundle + verify disabled
+                    // Attempt 1: Empty SSL_CA + verify disabled (fastest & works across modern mysqlnd on Linux/Windows)
+                    $o1 = $opts;
+                    $o1[PDO::MYSQL_ATTR_SSL_CA] = '';
+                    $o1[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                    $attempts[] = $o1;
+
+                    // Attempt 2: System CA bundle + verify disabled
                     $caBundle = ini_get('openssl.cafile') ?: ini_get('curl.cainfo');
                     if (!$caBundle || !is_file($caBundle)) {
                         foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'] as $cand) {
@@ -38,20 +45,11 @@ final class DB
                         }
                     }
                     if ($caBundle && is_file($caBundle)) {
-                        $o1 = $opts;
-                        $o1[PDO::MYSQL_ATTR_SSL_CA] = $caBundle;
-                        $o1[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-                        $attempts[] = $o1;
+                        $o2 = $opts;
+                        $o2[PDO::MYSQL_ATTR_SSL_CA] = $caBundle;
+                        $o2[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                        $attempts[] = $o2;
                     }
-                    // Attempt 2: Empty SSL_CA + verify disabled (works on Windows / modern mysqlnd)
-                    $o2 = $opts;
-                    $o2[PDO::MYSQL_ATTR_SSL_CA] = '';
-                    $o2[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-                    $attempts[] = $o2;
-                    // Attempt 3: Only verify disabled without setting SSL_CA
-                    $o3 = $opts;
-                    $o3[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-                    $attempts[] = $o3;
                 } else {
                     $attempts[] = $opts;
                 }
@@ -85,11 +83,10 @@ final class DB
                 self::initSqliteFallback();
             }
 
-            if (self::$driver === 'mysql') {
-                // keep MySQL CURDATE()/NOW() on the same clock as PHP
+            if (self::$driver === 'mysql' && !$isRemoteHost) {
                 try { self::$pdo->exec("SET time_zone = '" . date('P') . "'"); } catch (Throwable $e) {}
             }
-            if (self::$driver === 'sqlite' || !$isRemoteHost) {
+            if (self::$driver === 'sqlite') {
                 self::autoMigrate();
             }
         }

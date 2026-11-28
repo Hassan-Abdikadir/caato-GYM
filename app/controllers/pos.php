@@ -83,8 +83,12 @@ $sales = DB::all("SELECT s.*, p.name AS product_name, p.sku, p.category, b.name 
                   FROM pos_sales s JOIN pos_products p ON p.id=s.product_id JOIN branches b ON b.id=s.branch_id
                   JOIN payment_methods pm ON pm.id=s.method_id LEFT JOIN users u ON u.id=s.sold_by
                   WHERE 1=1 $sc ORDER BY s.id DESC LIMIT 40", $sp);
-$todayTotal = (float) DB::val("SELECT COALESCE(SUM(s.total_amount),0) FROM pos_sales s WHERE DATE(s.sold_at)=CURDATE() $sc", $sp);
-$monthTotal = (float) DB::val("SELECT COALESCE(SUM(s.total_amount),0) FROM pos_sales s WHERE s.sold_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01') $sc", $sp);
+$posTotals = DB::one("SELECT
+    COALESCE(SUM(CASE WHEN DATE(s.sold_at)=CURDATE() THEN s.total_amount ELSE 0 END),0) AS today_total,
+    COALESCE(SUM(CASE WHEN s.sold_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN s.total_amount ELSE 0 END),0) AS month_total
+    FROM pos_sales s WHERE 1=1 $sc", $sp) ?: [];
+$todayTotal = (float) ($posTotals['today_total'] ?? 0);
+$monthTotal = (float) ($posTotals['month_total'] ?? 0);
 
 render('pos', [
     'pageTitle' => 'POS & Supplement Bar',

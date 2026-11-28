@@ -9,31 +9,42 @@ $sw = $B ? " AND s.branch_id=$B" : '';
 $days = (int) setting('expiry_warning_days', '7');
 $showMoney = Auth::can('payments.view');
 
-// Consolidated single-trip KPI summary queries for low-latency Cloud DB performance
-$payStats = DB::one("SELECT
-    COALESCE(SUM(p.amount),0) AS rev_total,
-    COALESCE(SUM(CASE WHEN p.payment_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN p.amount ELSE 0 END),0) AS rev_month,
-    COALESCE(SUM(CASE WHEN DATE(p.payment_date)=CURDATE() THEN p.amount ELSE 0 END),0) AS rev_today
-    FROM payments p WHERE 1=1$pw") ?: [];
-$msRevTotal = (float) ($payStats['rev_total'] ?? 0);
-$msRevMonth = (float) ($payStats['rev_month'] ?? 0);
-$msRevToday = (float) ($payStats['rev_today'] ?? 0);
+// Mega single-roundtrip KPI query combining Payments, POS, Expenses, Customers, Memberships, Attendance & Organization counts
+$kpiRow = DB::one("SELECT
+    (SELECT COALESCE(SUM(p.amount),0) FROM payments p WHERE 1=1$pw) AS ms_rev_total,
+    (SELECT COALESCE(SUM(p.amount),0) FROM payments p WHERE p.payment_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01')$pw) AS ms_rev_month,
+    (SELECT COALESCE(SUM(p.amount),0) FROM payments p WHERE DATE(p.payment_date)=CURDATE()$pw) AS ms_rev_today,
+    (SELECT COALESCE(SUM(s.total_amount),0) FROM pos_sales s WHERE 1=1$sw) AS pos_rev_total,
+    (SELECT COALESCE(SUM(s.total_amount),0) FROM pos_sales s WHERE s.sold_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01')$sw) AS pos_rev_month,
+    (SELECT COALESCE(SUM(s.total_amount),0) FROM pos_sales s WHERE DATE(s.sold_at)=CURDATE()$sw) AS pos_rev_today,
+    (SELECT COALESCE(SUM(x.amount),0) FROM expenses x WHERE 1=1$xw) AS exp_total,
+    (SELECT COALESCE(SUM(x.amount),0) FROM expenses x WHERE x.expense_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01')$xw) AS exp_month,
+    (SELECT COUNT(*) FROM customers c WHERE 1=1$cw) AS cust_total,
+    (SELECT COUNT(*) FROM customers c WHERE c.gender='male'$cw) AS cust_male,
+    (SELECT COUNT(*) FROM customers c WHERE c.gender='female'$cw) AS cust_female,
+    (SELECT COUNT(*) FROM customers c WHERE c.fingerprint_id IS NOT NULL AND c.fingerprint_id<>''$cw) AS cust_bio,
+    (SELECT COUNT(*) FROM customers c WHERE c.assigned_trainer_id IS NOT NULL$cw) AS cust_trainees,
+    (SELECT COUNT(DISTINCT m.customer_id) FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE m.status='active' AND m.end_date>=CURDATE()$cw) AS ms_active,
+    (SELECT COUNT(*) FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE m.status='pending'$cw) AS ms_pending_n,
+    (SELECT COALESCE(SUM(m.price-m.amount_paid),0) FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE m.status='pending'$cw) AS ms_pending_amt,
+    (SELECT COUNT(*) FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE m.status='active' AND m.end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL $days DAY$cw) AS ms_expiring,
+    (SELECT COUNT(*) FROM attendance a WHERE a.attendance_date=CURDATE()$aw) AS att_today,
+    (SELECT COUNT(*) FROM attendance a WHERE a.attendance_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01')$aw) AS att_month,
+    (SELECT COUNT(*) FROM branches WHERE status='active'" . ($B ? " AND id=$B" : '') . ") AS branches_cnt,
+    (SELECT COUNT(*) FROM employees WHERE status='active'" . ($B ? " AND branch_id=$B" : '') . ") AS employees_cnt,
+    (SELECT COUNT(*) FROM trainers WHERE status='active'" . ($B ? " AND branch_id=$B" : '') . ") AS trainers_cnt,
+    (SELECT COUNT(*) FROM body_metrics bm JOIN customers c ON c.id=bm.customer_id WHERE 1=1$cw) AS bmi_cnt,
+    (SELECT COUNT(*) FROM customers c WHERE c.status='active'$cw AND EXISTS(SELECT 1 FROM memberships x WHERE x.customer_id=c.id AND x.status='expired') AND NOT EXISTS(SELECT 1 FROM memberships y WHERE y.customer_id=c.id AND y.status='active' AND y.end_date>=CURDATE())) AS expired_cnt
+") ?: [];
 
-$posStats = DB::one("SELECT
-    COALESCE(SUM(s.total_amount),0) AS rev_total,
-    COALESCE(SUM(CASE WHEN s.sold_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN s.total_amount ELSE 0 END),0) AS rev_month,
-    COALESCE(SUM(CASE WHEN DATE(s.sold_at)=CURDATE() THEN s.total_amount ELSE 0 END),0) AS rev_today
-    FROM pos_sales s WHERE 1=1$sw") ?: [];
-$posRevTotal = (float) ($posStats['rev_total'] ?? 0);
-$posRevMonth = (float) ($posStats['rev_month'] ?? 0);
-$posRevToday = (float) ($posStats['rev_today'] ?? 0);
-
-$expStats = DB::one("SELECT
-    COALESCE(SUM(x.amount),0) AS exp_total,
-    COALESCE(SUM(CASE WHEN x.expense_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN x.amount ELSE 0 END),0) AS exp_month
-    FROM expenses x WHERE 1=1$xw") ?: [];
-$expMonth = (float) ($expStats['exp_month'] ?? 0);
-$expTotal = (float) ($expStats['exp_total'] ?? 0);
+$msRevTotal = (float) ($kpiRow['ms_rev_total'] ?? 0);
+$msRevMonth = (float) ($kpiRow['ms_rev_month'] ?? 0);
+$msRevToday = (float) ($kpiRow['ms_rev_today'] ?? 0);
+$posRevTotal = (float) ($kpiRow['pos_rev_total'] ?? 0);
+$posRevMonth = (float) ($kpiRow['pos_rev_month'] ?? 0);
+$posRevToday = (float) ($kpiRow['pos_rev_today'] ?? 0);
+$expMonth = (float) ($kpiRow['exp_month'] ?? 0);
+$expTotal = (float) ($kpiRow['exp_total'] ?? 0);
 
 $eqAlertList = DB::all("SELECT e.*, b.code AS branch_code FROM equipment e JOIN branches b ON b.id=e.branch_id WHERE e.condition_status<>'operational'" . ($B ? " AND e.branch_id=$B" : '') . " ORDER BY e.condition_status DESC LIMIT 5");
 $eqAlert = count($eqAlertList);
@@ -52,64 +63,31 @@ if ($showMoney) {
         FROM payment_methods pm WHERE pm.status='active' ORDER BY month_amount DESC, pm.id");
 }
 
-// Consolidated Customer & Membership & Attendance Counts
-$custStats = DB::one("SELECT
-    COUNT(*) AS total,
-    COALESCE(SUM(c.gender='male'),0) AS male,
-    COALESCE(SUM(c.gender='female'),0) AS female,
-    COALESCE(SUM(c.fingerprint_id IS NOT NULL AND c.fingerprint_id<>''),0) AS biometric,
-    COALESCE(SUM(c.assigned_trainer_id IS NOT NULL),0) AS assigned_trainees
-    FROM customers c WHERE 1=1$cw") ?: [];
-$maleCount = (int) ($custStats['male'] ?? 0);
-$femaleCount = (int) ($custStats['female'] ?? 0);
-$biometricCount = (int) ($custStats['biometric'] ?? 0);
-$assignedTrainees = (int) ($custStats['assigned_trainees'] ?? 0);
-
-$msStats = DB::one("SELECT
-    COUNT(DISTINCT CASE WHEN m.status='active' AND m.end_date>=CURDATE() THEN m.customer_id END) AS active_cnt,
-    COALESCE(SUM(m.status='pending'),0) AS pending_n,
-    COALESCE(SUM(CASE WHEN m.status='pending' THEN m.price-m.amount_paid ELSE 0 END),0) AS pending_amt,
-    COALESCE(SUM(m.status='active' AND m.end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL $days DAY),0) AS expiring_cnt
-    FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE 1=1$cw") ?: [];
-
-$attStats = DB::one("SELECT
-    COALESCE(SUM(a.attendance_date=CURDATE()),0) AS today_cnt,
-    COALESCE(SUM(a.attendance_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01')),0) AS month_cnt
-    FROM attendance a WHERE 1=1$aw") ?: [];
-
-$orgStats = DB::one("SELECT
-    (SELECT COUNT(*) FROM branches WHERE status='active'" . ($B ? " AND id=$B" : '') . ") AS branches_cnt,
-    (SELECT COUNT(*) FROM employees WHERE status='active'" . ($B ? " AND branch_id=$B" : '') . ") AS employees_cnt,
-    (SELECT COUNT(*) FROM trainers WHERE status='active'" . ($B ? " AND branch_id=$B" : '') . ") AS trainers_cnt,
-    (SELECT COUNT(*) FROM body_metrics bm JOIN customers c ON c.id=bm.customer_id WHERE 1=1$cw) AS bmi_cnt,
-    (SELECT COUNT(*) FROM customers c WHERE c.status='active'$cw AND EXISTS(SELECT 1 FROM memberships x WHERE x.customer_id=c.id AND x.status='expired') AND NOT EXISTS(SELECT 1 FROM memberships y WHERE y.customer_id=c.id AND y.status='active' AND y.end_date>=CURDATE())) AS expired_cnt") ?: [];
-$bmiChecksCount = (int) ($orgStats['bmi_cnt'] ?? 0);
-
 $S = [
- 'customers' => (int) ($custStats['total'] ?? 0),
- 'male' => $maleCount,
- 'female' => $femaleCount,
- 'biometric' => $biometricCount,
- 'assigned_trainees' => $assignedTrainees,
- 'bmi_checks' => $bmiChecksCount,
- 'active' => (int) ($msStats['active_cnt'] ?? 0),
- 'expired' => (int) ($orgStats['expired_cnt'] ?? 0),
- 'today' => (int) ($attStats['today_cnt'] ?? 0),
- 'month_visits' => (int) ($attStats['month_cnt'] ?? 0),
+ 'customers' => (int) ($kpiRow['cust_total'] ?? 0),
+ 'male' => (int) ($kpiRow['cust_male'] ?? 0),
+ 'female' => (int) ($kpiRow['cust_female'] ?? 0),
+ 'biometric' => (int) ($kpiRow['cust_bio'] ?? 0),
+ 'assigned_trainees' => (int) ($kpiRow['cust_trainees'] ?? 0),
+ 'bmi_checks' => (int) ($kpiRow['bmi_cnt'] ?? 0),
+ 'active' => (int) ($kpiRow['ms_active'] ?? 0),
+ 'expired' => (int) ($kpiRow['expired_cnt'] ?? 0),
+ 'today' => (int) ($kpiRow['att_today'] ?? 0),
+ 'month_visits' => (int) ($kpiRow['att_month'] ?? 0),
  'revenue' => $msRevTotal + $posRevTotal,
  'month' => $msRevMonth + $posRevMonth,
  'today_rev' => $msRevToday + $posRevToday,
  'pos_month' => $posRevMonth,
  'expenses_month' => $expMonth,
  'net_month' => ($msRevMonth + $posRevMonth) - $expMonth,
- 'branches' => (int) ($orgStats['branches_cnt'] ?? 0),
- 'employees' => (int) ($orgStats['employees_cnt'] ?? 0),
- 'trainers' => (int) ($orgStats['trainers_cnt'] ?? 0),
+ 'branches' => (int) ($kpiRow['branches_cnt'] ?? 0),
+ 'employees' => (int) ($kpiRow['employees_cnt'] ?? 0),
+ 'trainers' => (int) ($kpiRow['trainers_cnt'] ?? 0),
  'classes' => $classesCount,
  'eq_alert' => $eqAlert,
- 'pending_n' => (int) ($msStats['pending_n'] ?? 0),
- 'pending_amt' => (float) ($msStats['pending_amt'] ?? 0),
- 'expiring' => (int) ($msStats['expiring_cnt'] ?? 0),
+ 'pending_n' => (int) ($kpiRow['ms_pending_n'] ?? 0),
+ 'pending_amt' => (float) ($kpiRow['ms_pending_amt'] ?? 0),
+ 'expiring' => (int) ($kpiRow['ms_expiring'] ?? 0),
 ];
 
 $fill = function (array $keys, array $rows, string $k, string $v) {
@@ -177,30 +155,35 @@ $deskPending = [];
 $deskRecentMembers = [];
 $accRecentPayments = [];
 $accRecentExpenses = [];
+$curRole = Auth::role();
 try {
-    $goalSplit = DB::all("SELECT COALESCE(NULLIF(c.fitness_goal,''),'General Fitness') AS goal, COUNT(*) AS cnt
-                          FROM customers c WHERE 1=1$cw GROUP BY goal ORDER BY cnt DESC LIMIT 4");
-    $recentMetrics = DB::all("SELECT bm.*, c.id AS cid, c.full_name, c.customer_code, c.profile_picture, c.fitness_goal
-                              FROM body_metrics bm JOIN customers c ON c.id=bm.customer_id
-                              WHERE 1=1$cw ORDER BY bm.recorded_date DESC, bm.id DESC LIMIT 6");
-    $trainerAthletes = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.profile_picture, c.fitness_goal,
-                                       t.full_name AS trainer_name,
-                                       (SELECT weight_kg FROM body_metrics bm WHERE bm.customer_id=c.id ORDER BY bm.id DESC LIMIT 1) AS last_weight,
-                                       (SELECT bmi FROM body_metrics bm WHERE bm.customer_id=c.id ORDER BY bm.id DESC LIMIT 1) AS last_bmi
-                                FROM customers c LEFT JOIN trainers t ON t.id=c.assigned_trainer_id
-                                WHERE 1=1$cw ORDER BY c.assigned_trainer_id IS NULL, c.id DESC LIMIT 8");
-    if (in_array(Auth::role(), ['receptionist', 'accountant'], true)) {
+    if (in_array($curRole, ['trainer', 'super_admin', 'branch_manager'], true)) {
+        $goalSplit = DB::all("SELECT COALESCE(NULLIF(c.fitness_goal,''),'General Fitness') AS goal, COUNT(*) AS cnt
+                              FROM customers c WHERE 1=1$cw GROUP BY goal ORDER BY cnt DESC LIMIT 4");
+        $recentMetrics = DB::all("SELECT bm.*, c.id AS cid, c.full_name, c.customer_code, c.profile_picture, c.fitness_goal
+                                  FROM body_metrics bm JOIN customers c ON c.id=bm.customer_id
+                                  WHERE 1=1$cw ORDER BY bm.recorded_date DESC, bm.id DESC LIMIT 6");
+    }
+    if ($curRole === 'trainer') {
+        $trainerAthletes = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.profile_picture, c.fitness_goal,
+                                           t.full_name AS trainer_name,
+                                           (SELECT weight_kg FROM body_metrics bm WHERE bm.customer_id=c.id ORDER BY bm.id DESC LIMIT 1) AS last_weight,
+                                           (SELECT bmi FROM body_metrics bm WHERE bm.customer_id=c.id ORDER BY bm.id DESC LIMIT 1) AS last_bmi
+                                    FROM customers c LEFT JOIN trainers t ON t.id=c.assigned_trainer_id
+                                    WHERE 1=1$cw ORDER BY c.assigned_trainer_id IS NULL, c.id DESC LIMIT 8");
+    }
+    if (in_array($curRole, ['receptionist', 'accountant'], true)) {
         $deskPending = DB::all("SELECT m.id, m.price, m.amount_paid, c.id AS cid, c.full_name, c.customer_code, c.phone, c.profile_picture, pl.name AS plan_name
                                 FROM memberships m JOIN customers c ON c.id=m.customer_id JOIN membership_plans pl ON pl.id=m.plan_id
                                 WHERE m.status='pending'$cw ORDER BY m.id DESC LIMIT 6");
     }
-    if (Auth::role() === 'receptionist') {
+    if ($curRole === 'receptionist') {
         $deskRecentMembers = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.profile_picture, c.fingerprint_id, c.registration_date,
                                              (SELECT status FROM memberships m WHERE m.customer_id=c.id ORDER BY m.id DESC LIMIT 1) AS ms_status,
                                              (SELECT pl.name FROM memberships m JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.customer_id=c.id ORDER BY m.id DESC LIMIT 1) AS plan_name
                                       FROM customers c WHERE 1=1$cw ORDER BY c.id DESC LIMIT 6");
     }
-    if (Auth::role() === 'accountant') {
+    if ($curRole === 'accountant') {
         $accRecentPayments = DB::all("SELECT p.id, p.receipt_no, p.amount, p.reference, p.payment_date, c.id AS cid, c.full_name, c.customer_code, pm.name AS method_name
                                       FROM payments p JOIN customers c ON c.id=p.customer_id JOIN payment_methods pm ON pm.id=p.method_id
                                       WHERE 1=1$pw ORDER BY p.id DESC LIMIT 6");
