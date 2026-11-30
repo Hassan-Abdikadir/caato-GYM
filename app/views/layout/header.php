@@ -195,22 +195,22 @@ $tbRoleTheme = $tbRoleColors[$tbRole] ?? 'brand';
 
       <!-- 3D Notification Bell & Holographic Alert Menu -->
       <div class="dropdown">
-        <button class="btn btn-action-icon pro-icon-btn position-relative <?= $unread ? 'has-alerts' : '' ?>" data-bs-toggle="dropdown" aria-label="Notifications" title="System Notifications & Expiry Alerts">
+        <button class="btn btn-action-icon pro-icon-btn position-relative <?= $unread ? 'has-alerts' : '' ?>" id="notifBellBtn" data-bs-toggle="dropdown" aria-label="Notifications" title="System Notifications & Expiry Alerts">
           <i class="bi bi-bell-fill"></i>
-          <?php if ($unread): ?><span class="badge-notif-pulse"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?>
+          <span class="badge-notif-pulse <?= $unread ? '' : 'd-none' ?>" id="notifBadgeCount"><?= $unread > 99 ? '99+' : $unread ?></span>
         </button>
         <div class="dropdown-menu dropdown-menu-end p-0 notif-menu shadow-lg">
           <div class="notif-menu-hdr d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center gap-2">
               <span class="panel-hdr-ico brand" style="width:32px;height:32px;font-size:0.95rem"><i class="bi bi-bell-fill"></i></span>
               <div>
-                <div class="fw-bold small lh-1">Realtime Alert Hub</div>
-                <small class="text-muted" style="font-size:0.68rem">Expiry, Renewal &amp; Gateway Events</small>
+                <div class="fw-bold small lh-1">Realtime Alert Hub <span class="pulse-dot ms-1"></span></div>
+                <small class="text-muted" style="font-size:0.68rem">5-Day Warnings, Expired &amp; Payments</small>
               </div>
             </div>
-            <?php if ($unread): ?><span class="badge rounded-pill bg-danger"><?= $unread ?> unread</span><?php endif; ?>
+            <span class="badge rounded-pill bg-danger <?= $unread ? '' : 'd-none' ?>" id="notifHeaderBadge"><?= $unread ?> unread</span>
           </div>
-          <div class="notif-menu-list">
+          <div class="notif-menu-list" id="notifMenuList">
           <?php foreach ($recentN as $n):
             $nIco = [
               'membership_expired' => 'bi-x-octagon-fill text-danger',
@@ -220,7 +220,7 @@ $tbRoleTheme = $tbRoleColors[$tbRole] ?? 'brand';
               'payment_pending'    => 'bi-exclamation-circle-fill text-danger',
             ][$n['type']] ?? 'bi-bell-fill text-brand';
           ?>
-            <a class="dropdown-item notif-item d-flex align-items-start gap-2 <?= $n['is_read'] ? '' : 'unread' ?>" href="<?= url('notifications') ?>">
+            <a class="dropdown-item notif-item d-flex align-items-start gap-2 <?= $n['is_read'] ? '' : 'unread' ?>" href="<?= url('notifications') ?>" data-notif-id="<?= (int) $n['id'] ?>">
               <i class="bi <?= $nIco ?> mt-1"></i>
               <div class="overflow-hidden">
                 <div class="fw-semibold text-truncate small"><?= e($n['title']) ?></div>

@@ -9,9 +9,11 @@ if (is_post()) {
             if (req('email') !== '' && !filter_var(req('email'), FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Branch email is not valid.');
             $d = ['code' => $code, 'name' => $name, 'address' => req('address') ?: null, 'phone' => req('phone') ?: null, 'email' => req('email') ?: null];
             if ($id) DB::update('branches', $d, 'id=?', [$id]); else $id = DB::insert('branches', $d);
-            audit('branch_save', 'branch', $id, $name); flash('success', 'Branch saved.');
+            foreach (array_keys($_SESSION) as $sk) { if (strpos($sk, '_blist_') === 0 || strpos($sk, '_bstats_') === 0) unset($_SESSION[$sk]); }
+            audit('branch_save', 'branch', $id, $name); flash('success', 'Branch saved and synchronized across the network.');
         } elseif ($a === 'toggle') {
             DB::exec("UPDATE branches SET status=IF(status='active','inactive','active') WHERE id=?", [$id]);
+            foreach (array_keys($_SESSION) as $sk) { if (strpos($sk, '_blist_') === 0 || strpos($sk, '_bstats_') === 0) unset($_SESSION[$sk]); }
             audit('branch_toggle', 'branch', $id); flash('success', 'Branch status changed. Staff of an inactive branch cannot sign in.');
         } elseif ($a === 'delete') {
             $custCount = (int) DB::val('SELECT COUNT(*) FROM customers WHERE registered_branch_id=?', [$id]);
@@ -23,6 +25,7 @@ if (is_post()) {
                 throw new RuntimeException("Cannot delete this branch: it has historical records ($custCount customers, $empCount staff, $msCount memberships, $payCount payments). Deactivate it instead.");
             }
             DB::exec('DELETE FROM branches WHERE id=?', [$id]);
+            foreach (array_keys($_SESSION) as $sk) { if (strpos($sk, '_blist_') === 0 || strpos($sk, '_bstats_') === 0) unset($_SESSION[$sk]); }
             audit('branch_delete', 'branch', $id); flash('success', 'Branch permanently deleted.');
         }
     } catch (PDOException $e) { flash('error', 'That branch code or name is already in use.'); }

@@ -1,15 +1,17 @@
 <?php
-$notifActs = '<form method="post" class="d-inline">' . csrf_field() . '<button class="btn btn-brand btn-sm px-3 py-2"><i class="bi bi-check2-all"></i> Mark All Read</button></form>'
+$notifActs = '<form method="post" class="d-inline me-1">' . csrf_field() . '<input type="hidden" name="action" value="run_auto_alerts"><button class="btn btn-sm px-3 py-2 fw-bold" style="background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45)" title="Scan all memberships & trigger 5-day warnings + expired auto-messages"><i class="bi bi-broadcast-pin me-1"></i> Run Auto-Expiry &amp; 5-Day Alerts Now</button></form>'
+  . '<form method="post" class="d-inline me-1">' . csrf_field() . '<button class="btn btn-brand btn-sm px-3 py-2"><i class="bi bi-check2-all"></i> Mark All Read</button></form>'
   . '<form method="post" class="d-inline">' . csrf_field() . '<input type="hidden" name="action" value="clear_read"><button class="btn btn-sm px-3 py-2" style="background:rgba(225,29,72,0.2);color:#fda4af;border:1px solid rgba(225,29,72,0.4)" data-confirm="Clear all read notifications?"><i class="bi bi-trash3"></i> Clear Read</button></form>';
 $unreadPageCnt = count(array_filter($rows, fn($x) => empty($x['is_read'])));
 page_banner(
-  'REALTIME ALERTS · EXPIRY & PAYMENT TELEMETRY',
-  'Notification',
-  'Hub',
-  'Stay ahead of expiring memberships, pending balances, renewals & cross-branch payment confirmations.',
+  'REALTIME ALERTS · 5-DAY WARNING & EXPIRED AUTO-MESSAGE HUB',
+  'Real-Time Notification',
+  '& Auto-Alert Hub',
+  'Automated customer alerts 5 days before expiry and instant renewal reminders when membership expires.',
   $notifActs,
   [
     [(int) ($pg['total'] ?? 0), 'Total Alerts', 'info'],
+    [$unreadPageCnt, 'Unread Now', 'warning'],
   ]
 );
 ?>
@@ -122,8 +124,25 @@ page_banner(
         </div>
         <div class="text-end small text-muted text-nowrap">
           <i class="bi bi-clock me-1"></i><?= fmt_dt($n['created_at']) ?>
-          <?php if ($n['customer_id']): ?>
-            <div class="mt-1">
+          <?php if ($n['customer_id']):
+            $nWaUrl = '';
+            if (!empty($n['customer_phone'])) {
+              $nMode = ($n['type'] === 'expiring_soon') ? '5day' : 'expired';
+              $nMsg  = build_expiry_customer_message([
+                'full_name'     => $n['customer_name'] ?: 'Macmiil',
+                'customer_code' => $n['customer_code'] ?: '',
+                'plan_name'     => $n['ms_plan_name'] ?: 'Membership',
+                'end_date'      => $n['ms_end_date'] ?: date('Y-m-d'),
+              ], $nMode);
+              $nWaUrl = whatsapp_url($n['customer_phone'], $nMsg);
+            }
+          ?>
+            <div class="mt-2 d-flex gap-1 justify-content-end">
+              <?php if ($nWaUrl): ?>
+                <a class="btn btn-sm btn-whatsapp py-0 px-2" target="_blank" href="<?= e($nWaUrl) ?>" title="Send Automatic Somali Expiry / 5-Day Message via WhatsApp">
+                  <i class="bi bi-whatsapp"></i> Dir Fariinta
+                </a>
+              <?php endif; ?>
               <a class="btn btn-sm btn-outline-brand py-0 px-2" href="<?= url('customer_view', ['id' => $n['customer_id']]) ?>">
                 Profile &rarr;
               </a>

@@ -91,7 +91,101 @@ function notify(string $type, string $title, string $msg, ?int $branch = null, ?
     try {
         DB::q('INSERT IGNORE INTO notifications (branch_id, customer_id, type, title, message, dedupe_key) VALUES (?,?,?,?,?,?)',
             [$branch, $customer, $type, $title, mb_substr($msg, 0, 255), $key]);
+        unset($_SESSION['_notif_cache'], $_SESSION['_notif_ts']);
     } catch (Throwable $e) {}
+}
+
+/**
+ * Generates the official Somali + English customer message for expired or 5-day warning memberships.
+ */
+function build_expiry_customer_message(array $r, string $mode = 'expired'): string
+{
+    $name = $r['full_name'] ?? 'Macmiil';
+    $code = $r['customer_code'] ?? '';
+    $plan = $r['plan'] ?? ($r['plan_name'] ?? 'Membership');
+    $end  = fmt_date($r['end_date'] ?? '');
+    $gym  = setting('gym_name', 'CAATO FITNESS GYM');
+    if ($mode === '5day') {
+        $daysLeft = max(0, (int) floor((strtotime($r['end_date'] ?? date('Y-m-d')) - strtotime(date('Y-m-d'))) / 86400));
+        return "Asc {$name} ({$code}), fariin xasuusin ah oo ka socota {$gym}: Mudadii xubinnimadaada ({$plan}) waxaa ka hadhay {$daysLeft} maalmood oo keliya (waxay ku egtahay {$end}). Fadlan sii diyaarso dib-u-cusboonaysiinta ka hor inta aanay kaa dhammaan. Mahadsanid!";
+    }
+    return "Asc {$name} ({$code}), Macmiil lacagtii iyo mudadii xubinnimadaada ({$plan}) ee {$gym} way kaa dhamaatay ({$end}), fadlan dib isku diiwaan geli oo cusboonaysii si albaabka biometric-gu kuugu furmo oo aad tababarkaaga u sii wadato. Mahadsanid!";
+}
+
+/**
+ * Sends an automatic HTML email to a customer when their membership is 5 days from expiry or has expired.
+ */
+function send_expiry_auto_email(array $r, string $mode = 'expired'): bool
+{
+    $toEmail = trim((string) ($r['email'] ?? ''));
+    if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) return false;
+
+    $toName  = $r['full_name'] ?? 'Member';
+    $code    = $r['customer_code'] ?? '';
+    $plan    = $r['plan'] ?? ($r['plan_name'] ?? 'Membership');
+    $end     = fmt_date($r['end_date'] ?? '');
+    $gymName = setting('gym_name', 'CAATO FITNESS GYM');
+    $msgText = build_expiry_customer_message($r, $mode);
+
+    $isExpired = ($mode === 'expired');
+    $badgeColor = $isExpired ? '#e11d48' : '#f59e0b';
+    $subject = $isExpired
+        ? "Macmiil lacagtii way kaa dhamaatay — Dib isku diiwaan geli ({$gymName})"
+        : "Xasuusin 5 Maalmood: Xubinnimadaada {$gymName} way dhammaanaysaa";
+
+    $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#0f172a;font-family:Arial,sans-serif;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px;">
+    <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#1e293b;border-radius:14px;overflow:hidden;border:1px solid #334155;color:#f8fafc;">
+      <tr><td style="background:#090d16;padding:24px;text-align:center;border-bottom:3px solid ' . $badgeColor . ';">
+        <h2 style="margin:0;color:#ff5722;letter-spacing:1.5px;">' . htmlspecialchars($gymName, ENT_QUOTES) . '</h2>
+        <p style="margin:4px 0 0;color:#94a3b8;font-size:12px;text-transform:uppercase;">Automated Membership Alert System</p>
+      </td></tr>
+      <tr><td style="padding:28px;">
+        <span style="display:inline-block;padding:5px 12px;border-radius:99px;background:' . $badgeColor . ';color:#fff;font-size:11px;font-weight:bold;text-transform:uppercase;">'
+        . ($isExpired ? 'EXPIRED · MUDADII WAY DHAMAATAY' : '5-DAY WARNING · 5 MAALMOOD KA HOR') . '</span>
+        <h3 style="margin:16px 0 10px;color:#fff;font-size:19px;">' . htmlspecialchars($toName, ENT_QUOTES) . ' (' . htmlspecialchars($code, ENT_QUOTES) . ')</h3>
+        <p style="color:#e2e8f0;font-size:14px;line-height:1.7;background:#0f172a;padding:16px;border-radius:10px;border-left:4px solid ' . $badgeColor . ';">'
+        . htmlspecialchars($msgText, ENT_QUOTES) . '</p>
+        <table width="100%" style="margin-top:16px;border-collapse:collapse;font-size:13px;color:#cbd5e1;">
+          <tr><td style="padding:6px 0;color:#94a3b8;">Nooca Xubinnimada (Plan):</td><td style="padding:6px 0;text-align:right;font-weight:bold;">' . htmlspecialchars($plan, ENT_QUOTES) . '</td></tr>
+          <tr><td style="padding:6px 0;color:#94a3b8;border-top:1px solid #334155;">Taariikhda Dhammaadka (Expiry):</td><td style="padding:6px 0;text-align:right;font-weight:bold;color:' . $badgeColor . ';border-top:1px solid #334155;">' . $end . '</td></tr>
+        </table>
+      </td></tr>
+      <tr><td style="background:#090d16;padding:14px 24px;text-align:center;color:#64748b;font-size:12px;">
+        &copy; ' . date('Y') . ' ' . htmlspecialchars($gymName, ENT_QUOTES) . ' · Multi-Branch Cloud System
+      </td></tr>
+    </table></td></tr></table></body></html>';
+
+    try {
+        return Mailer::send($toEmail, $toName, $subject, $html);
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+/**
+ * Optional Webhook / SMS / WhatsApp Cloud API auto-dispatch if gateway URL is configured in settings.
+ */
+function dispatch_auto_sms_webhook(string $phone, string $message, array $meta = []): bool
+{
+    $webhook = trim(setting('auto_sms_webhook_url', ''));
+    if ($webhook === '' || !filter_var($webhook, FILTER_VALIDATE_URL)) return false;
+    $d = preg_replace('/\D+/', '', $phone);
+    if (strlen($d) === 9 && ($d[0] === '6' || $d[0] === '7')) $d = '252' . $d;
+    elseif (strlen($d) === 10 && $d[0] === '0') $d = '252' . substr($d, 1);
+
+    $payload = json_encode(['to' => '+' . $d, 'phone' => $d, 'message' => $message, 'meta' => $meta]);
+    $ctx = stream_context_create([
+        'http' => [
+            'method'  => 'POST',
+            'header'  => "Content-Type: application/json\r\n",
+            'content' => $payload,
+            'timeout' => 3,
+        ],
+        'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+    ]);
+    $res = @file_get_contents($webhook, false, $ctx);
+    return $res !== false;
 }
 
 function badge(string $s): string
@@ -154,11 +248,12 @@ function opts(array $rows, $sel, string $v = 'id', string $l = 'name', ?string $
     return $h;
 }
 
-/** Branches the current user may pick from (Super Admin: all, others: own). */
+/** Branches the current user may pick from (Super Admin & Branch Manager: all, others: own). */
 function branch_list(bool $activeOnly = true): array
 {
     static $memo = [];
-    $key = (Auth::isSuper() ? 'all' : (int) Auth::branchId()) . '_' . ($activeOnly ? '1' : '0');
+    $allAccess = Auth::canManageBranches();
+    $key = ($allAccess ? 'all' : (int) Auth::branchId()) . '_' . ($activeOnly ? '1' : '0');
     if (isset($memo[$key])) return $memo[$key];
     $sKey = '_blist_' . $key;
     if (!empty($_SESSION[$sKey]) && (time() - (int) ($_SESSION[$sKey . '_ts'] ?? 0)) < 120 && !is_post()) {
@@ -166,17 +261,17 @@ function branch_list(bool $activeOnly = true): array
     }
     $sql = 'SELECT id, name, code, status FROM branches WHERE 1=1' . ($activeOnly ? " AND status='active'" : '');
     $p = [];
-    if (!Auth::isSuper()) { $sql .= ' AND id=?'; $p[] = Auth::branchId(); }
+    if (!$allAccess) { $sql .= ' AND id=?'; $p[] = Auth::branchId(); }
     $rows = DB::all($sql . ' ORDER BY id', $p);
     $_SESSION[$sKey] = $rows;
     $_SESSION[$sKey . '_ts'] = time();
     return $memo[$key] = $rows;
 }
 
-/** Branch restriction fragment: non-super users are ALWAYS locked to their own branch. */
+/** Branch restriction fragment: non-super/non-manager users are ALWAYS locked to their own branch. */
 function scope_branch(string $col, $requested = null): array
 {
-    if (!Auth::isSuper()) return [" AND $col = ? ", [Auth::branchId() ?? 0]];
+    if (!Auth::canManageBranches()) return [" AND $col = ? ", [Auth::branchId() ?? 0]];
     if ($requested) return [" AND $col = ? ", [(int) $requested]];
     return ['', []];
 }

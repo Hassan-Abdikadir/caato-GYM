@@ -1,7 +1,7 @@
 <?php
 Auth::need('customers.view');
 $q = req('q'); $br = (int) req('branch'); $st = req('status');
-if (!Auth::isSuper()) $br = (int) (Auth::branchId() ?: -1);
+if (!Auth::canManageBranches()) $br = (int) (Auth::branchId() ?: -1);
 if (!in_array($st, ['none', 'pending', 'active', 'expired', 'suspended', 'cancelled'], true)) $st = '';
 [$rows, $total] = Customer::search($q, $br, $st, 15, 0);
 $pg = paginate($total, 15);

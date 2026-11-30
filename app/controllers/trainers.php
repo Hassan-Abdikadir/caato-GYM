@@ -5,10 +5,10 @@ if (is_post()) {
     try {
         $a = req('action'); $id = (int) req('id');
         $cur = $id ? DB::one('SELECT * FROM trainers WHERE id=?', [$id]) : null;
-        if ($cur && !Auth::isSuper() && (int) $cur['branch_id'] !== (int) Auth::branchId()) throw new RuntimeException('You can only manage trainers of your own branch.');
+        if ($cur && !Auth::canManageBranches() && (int) $cur['branch_id'] !== (int) Auth::branchId()) throw new RuntimeException('You can only manage trainers of your own branch.');
         if ($a === 'toggle' && $cur) { DB::exec("UPDATE trainers SET status=IF(status='active','inactive','active') WHERE id=?", [$id]); audit('trainer_toggle', 'trainer', $id); flash('success', 'Trainer status changed.'); }
         elseif ($a === 'delete' && $cur) {
-            if (!Auth::isSuper() && (int)$cur['branch_id'] !== (int)Auth::branchId()) throw new RuntimeException('You can only delete trainers of your own branch.');
+            if (!Auth::canManageBranches() && (int)$cur['branch_id'] !== (int)Auth::branchId()) throw new RuntimeException('You can only delete trainers of your own branch.');
             DB::exec('DELETE FROM trainers WHERE id=?', [$id]);
             audit('trainer_delete', 'trainer', $id, $cur['full_name']); flash('success', 'Trainer permanently deleted.');
         }

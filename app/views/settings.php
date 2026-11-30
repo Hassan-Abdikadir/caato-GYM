@@ -120,8 +120,12 @@ page_banner(
       <input name="currency" value="<?= e(setting('currency', '$')) ?>" class="form-control" maxlength="5" required>
     </div>
     <div class="col-8">
-      <label class="form-label small fw-semibold">"Expiring Soon" Warning Window (Days)</label>
-      <input type="number" name="expiry_warning_days" min="1" max="60" value="<?= e(setting('expiry_warning_days', '7')) ?>" class="form-control" required>
+      <label class="form-label small fw-semibold">"Expiring Soon" Warning Window (Days Before Expiry)</label>
+      <input type="number" name="expiry_warning_days" min="1" max="60" value="<?= e(setting('expiry_warning_days', '5')) ?>" class="form-control" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Automated SMS / WhatsApp Gateway Webhook URL <small class="text-muted">(Optional — auto-dispatches 5-day &amp; expired messages)</small></label>
+      <input name="auto_sms_webhook_url" value="<?= e(setting('auto_sms_webhook_url')) ?>" class="form-control" placeholder="https://api.ultramsg.com/... or custom SMS/WhatsApp webhook">
     </div>
     <div class="col-12">
       <label class="form-label small fw-semibold">Head Office Phone</label>

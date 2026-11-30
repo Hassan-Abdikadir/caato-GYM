@@ -338,7 +338,7 @@ INSERT INTO permissions (perm_key,label) VALUES
 -- Super admin: everything (also hard-coded in code)
 INSERT INTO role_permissions SELECT r.id,p.id FROM roles r, permissions p WHERE r.name='super_admin';
 INSERT INTO role_permissions SELECT r.id,p.id FROM roles r JOIN permissions p ON p.perm_key IN
- ('dashboard.view','customers.view','customers.create','customers.edit','memberships.view','memberships.renew','memberships.manage',
+ ('dashboard.view','branches.manage','customers.view','customers.create','customers.edit','memberships.view','memberships.renew','memberships.manage',
   'payments.view','payments.create','expenses.manage','attendance.view','attendance.checkin','employees.manage','trainers.view','trainers.manage',
   'classes.view','classes.manage','equipment.view','equipment.manage','pos.view','pos.create','pos.manage','reports.view')
  WHERE r.name='branch_manager';
@@ -366,7 +366,7 @@ INSERT INTO payment_methods (name,requires_reference) VALUES
  ('EVC Plus',1),('Salaam Bank',1),('E-Dahab',1);
 
 INSERT INTO settings (skey,svalue) VALUES
- ('currency','$'),('expiry_warning_days','7'),('gym_phone',''),('gym_address',''),('last_notify_run','');
+ ('currency','$'),('expiry_warning_days','5'),('gym_phone',''),('gym_address',''),('last_notify_run','');
 
 -- Default Super Admin  ->  username: admin   password: Admin@12345   (CHANGE IT AFTER FIRST LOGIN)
 INSERT INTO users (full_name,username,email,password_hash,role_id,branch_id)

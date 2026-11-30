@@ -6,14 +6,14 @@ if (is_post()) {
     try {
         $a = req('action'); $id = (int) req('id');
         $cur = $id ? DB::one('SELECT * FROM employees WHERE id=?', [$id]) : null;
-        if ($cur && !Auth::isSuper() && (int) $cur['branch_id'] !== (int) Auth::branchId()) throw new RuntimeException('You can only manage employees of your own branch.');
+        if ($cur && !Auth::canManageBranches() && (int) $cur['branch_id'] !== (int) Auth::branchId()) throw new RuntimeException('You can only manage employees of your own branch.');
         if ($a === 'toggle' && $cur) {
             $ns = $cur['status'] === 'active' ? 'inactive' : 'active';
             DB::update('employees', ['status' => $ns], 'id=?', [$id]);
             if ($cur['user_id']) DB::update('users', ['status' => $ns], 'id=?', [$cur['user_id']]);
             audit('employee_toggle', 'employee', $id, $ns); flash('success', 'Employee ' . $ns . '.');
         } elseif ($a === 'delete' && $cur) {
-            if (!Auth::isSuper() && (int)$cur['branch_id'] !== (int)Auth::branchId()) throw new RuntimeException('You can only delete employees from your own branch.');
+            if (!Auth::canManageBranches() && (int)$cur['branch_id'] !== (int)Auth::branchId()) throw new RuntimeException('You can only delete employees from your own branch.');
             DB::tx(function() use ($id, $cur) {
                 if ($cur['user_id']) DB::exec('DELETE FROM users WHERE id=?', [$cur['user_id']]);
                 DB::exec('DELETE FROM employees WHERE id=?', [$id]);

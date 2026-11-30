@@ -143,6 +143,66 @@ try {
         json_out(['ok' => true, 'message' => 'Password updated successfully!']);
     }
 
+    // Real-Time Notifications & Auto-Expiry Sync Polling Endpoint
+    if ($a === 'live_notifications') {
+        if (!Auth::check()) json_out(['ok' => false, 'message' => 'Not signed in.'], 401);
+        // Run background expiry & 5-day check if not synced yet today
+        if (empty($_SESSION['ms_synced_today']) || $_SESSION['ms_synced_today'] !== date('Y-m-d')) {
+            Membership::sync();
+            $_SESSION['ms_synced_today'] = date('Y-m-d');
+        }
+        [$nsc, $nsp] = Auth::canManageBranches() ? ['', []] : [' AND (branch_id IS NULL OR branch_id=?)', [Auth::branchId() ?? 0]];
+        $rows = DB::all('SELECT n.*, c.phone AS customer_phone, c.full_name AS customer_name, c.customer_code,
+                         (SELECT m.end_date FROM memberships m WHERE m.customer_id=n.customer_id ORDER BY m.id DESC LIMIT 1) AS end_date,
+                         (SELECT pl.name FROM memberships m JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.customer_id=n.customer_id ORDER BY m.id DESC LIMIT 1) AS plan_name,
+                         (SELECT COUNT(*) FROM notifications WHERE is_read=0' . $nsc . ') AS total_unread
+                         FROM notifications n LEFT JOIN customers c ON c.id=n.customer_id
+                         WHERE 1=1' . str_replace('branch_id', 'n.branch_id', $nsc) . '
+                         ORDER BY n.id DESC LIMIT 6', array_merge($nsp, $nsp));
+        $unread = $rows ? (int) ($rows[0]['total_unread'] ?? 0) : 0;
+        $_SESSION['_notif_cache'] = [$unread, $rows];
+        $_SESSION['_notif_ts'] = time();
+
+        $items = [];
+        foreach ($rows as $r) {
+            $waUrl = '';
+            if (!empty($r['customer_phone'])) {
+                $mode = ($r['type'] === 'expiring_soon') ? '5day' : 'expired';
+                $msgText = build_expiry_customer_message([
+                    'full_name'     => $r['customer_name'] ?: 'Macmiil',
+                    'customer_code' => $r['customer_code'] ?: '',
+                    'plan_name'     => $r['plan_name'] ?: 'Membership',
+                    'end_date'      => $r['end_date'] ?: date('Y-m-d'),
+                ], $mode);
+                $waUrl = whatsapp_url($r['customer_phone'], $msgText);
+            }
+            $items[] = [
+                'id'        => (int) $r['id'],
+                'type'      => $r['type'],
+                'title'     => $r['title'],
+                'message'   => $r['message'],
+                'is_read'   => (int) $r['is_read'],
+                'time'      => fmt_dt($r['created_at']),
+                'cid'       => $r['customer_id'] ? (int) $r['customer_id'] : null,
+                'profile'   => $r['customer_id'] ? url('customer_view', ['id' => $r['customer_id']]) : url('notifications'),
+                'wa_url'    => $waUrl,
+            ];
+        }
+        json_out(['ok' => true, 'unread' => $unread, 'items' => $items]);
+    }
+
+    // Trigger Automatic 5-Day & Expired Alerts + Email Dispatch on demand
+    if ($a === 'trigger_auto_expiry' && is_post()) {
+        if (!Auth::check()) json_out(['ok' => false, 'message' => 'Not signed in.'], 401);
+        $st = Membership::sync(true);
+        unset($_SESSION['_notif_cache'], $_SESSION['_notif_ts']);
+        json_out([
+            'ok'      => true,
+            'stats'   => $st,
+            'message' => "Auto-Message Engine Completed: {$st['expired_alerts']} expired alerts, {$st['warning_5d_alerts']} 5-day warnings, {$st['emails_sent']} auto-emails sent."
+        ]);
+    }
+
     json_out(['ok' => false, 'message' => 'Unknown API action.'], 400);
 } catch (RuntimeException $e) {
     json_out(['ok' => false, 'message' => $e->getMessage(), 'level' => 'danger'], 422);

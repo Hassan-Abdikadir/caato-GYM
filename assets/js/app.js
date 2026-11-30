@@ -276,6 +276,126 @@
     link.href = url;
     document.head.appendChild(link);
   }, {passive: true});
+
+  // 12. Real-Time Live Notification Engine & Automatic Expiry Toast Alerts
+  const bellBtn = document.getElementById('notifBellBtn');
+  const badgeEl = document.getElementById('notifBadgeCount');
+  const hdrBadgeEl = document.getElementById('notifHeaderBadge');
+  const listEl = document.getElementById('notifMenuList');
+  const toastBox = document.getElementById('toasts');
+
+  const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const icoMap = {
+    membership_expired: 'bi-x-octagon-fill text-danger',
+    expiring_soon:      'bi-alarm-fill text-warning',
+    payment_success:    'bi-check-circle-fill text-success',
+    membership_renewal: 'bi-arrow-repeat text-info',
+    payment_pending:    'bi-exclamation-circle-fill text-danger'
+  };
+
+  window.showRealtimeNotificationToast = function (item) {
+    if (!toastBox) return;
+    const isExp = item.type === 'membership_expired';
+    const isSoon = item.type === 'expiring_soon';
+    const borderClr = isExp ? '#e11d48' : (isSoon ? '#f59e0b' : '#10b981');
+    const waBtn = item.wa_url
+      ? `<a href="${escHtml(item.wa_url)}" target="_blank" class="btn btn-sm btn-whatsapp py-0 px-2 ms-auto"><i class="bi bi-whatsapp"></i> Dir Fariinta</a>`
+      : '';
+    const el = document.createElement('div');
+    el.className = 'toast show border-0 shadow-lg mb-2';
+    el.style.cssText = `background:rgba(15,23,42,0.96);color:#f8fafc;border-left:4px solid ${borderClr} !important;border-radius:12px;backdrop-filter:blur(12px);min-width:330px`;
+    el.innerHTML = `
+      <div class="p-3">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi ${icoMap[item.type] || 'bi-bell-fill text-brand'}"></i>
+            <strong class="small">${escHtml(item.title)}</strong>
+          </div>
+          <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="small text-white-50 mb-2" style="font-size:0.78rem">${escHtml(item.message)}</div>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <a href="${escHtml(item.profile)}" class="btn btn-sm btn-outline-light py-0 px-2" style="font-size:0.72rem">View Member &rarr;</a>
+          ${waBtn}
+        </div>
+      </div>
+    `;
+    toastBox.appendChild(el);
+    if (window.caatoAudio) window.caatoAudio.play(isExp ? 'denied' : 'unlock');
+    setTimeout(() => { try { el.remove(); } catch (e) {} }, 11000);
+  };
+
+  window.broadcastExpiryWhatsApp = function (mode) {
+    const links = Array.from(document.querySelectorAll(`a[data-wa-batch="${mode}"]`));
+    if (!links.length) return;
+    links.slice(0, 5).forEach((a, idx) => {
+      setTimeout(() => window.open(a.href, '_blank'), idx * 450);
+    });
+  };
+
+  if (bellBtn && listEl && window.CAATO && CAATO.api) {
+    let seenIds = new Set(
+      Array.from(listEl.querySelectorAll('[data-notif-id]')).map(el => Number(el.dataset.notifId))
+    );
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('caato_seen_notifs') || '[]');
+      saved.forEach(id => seenIds.add(Number(id)));
+    } catch (e) {}
+
+    const saveSeen = () => {
+      try { sessionStorage.setItem('caato_seen_notifs', JSON.stringify(Array.from(seenIds).slice(-100))); } catch (e) {}
+    };
+    saveSeen();
+
+    const pollLiveNotifications = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch(CAATO.api + '&action=live_notifications', {headers: {'Accept': 'application/json'}});
+        if (!res.ok) return;
+        const j = await res.json();
+        if (!j || !j.ok) return;
+
+        const unread = Number(j.unread || 0);
+        if (badgeEl) {
+          badgeEl.textContent = unread > 99 ? '99+' : String(unread);
+          badgeEl.classList.toggle('d-none', unread === 0);
+        }
+        if (hdrBadgeEl) {
+          hdrBadgeEl.textContent = unread + ' unread';
+          hdrBadgeEl.classList.toggle('d-none', unread === 0);
+        }
+        bellBtn.classList.toggle('has-alerts', unread > 0);
+
+        const items = j.items || [];
+        if (items.length) {
+          listEl.innerHTML = items.map(n => `
+            <div class="dropdown-item notif-item d-flex align-items-start justify-content-between gap-2 ${n.is_read ? '' : 'unread'}" data-notif-id="${n.id}">
+              <a href="${escHtml(n.profile)}" class="d-flex align-items-start gap-2 text-decoration-none text-body overflow-hidden flex-grow-1">
+                <i class="bi ${icoMap[n.type] || 'bi-bell-fill text-brand'} mt-1"></i>
+                <div class="overflow-hidden">
+                  <div class="fw-semibold text-truncate small">${escHtml(n.title)}</div>
+                  <small class="text-muted d-block text-truncate">${escHtml(n.message)}</small>
+                </div>
+              </a>
+              ${n.wa_url ? `<a href="${escHtml(n.wa_url)}" target="_blank" class="btn btn-sm btn-whatsapp py-0 px-2 align-self-center flex-shrink-0" title="Dir Fariinta WhatsApp"><i class="bi bi-whatsapp"></i></a>` : ''}
+            </div>
+          `).join('');
+
+          items.forEach(n => {
+            if (!seenIds.has(Number(n.id))) {
+              seenIds.add(Number(n.id));
+              if (!n.is_read) window.showRealtimeNotificationToast(n);
+            }
+          });
+          saveSeen();
+        }
+      } catch (e) {}
+    };
+
+    // Poll every 35 seconds for real-time notifications & automatic expiry alerts
+    setTimeout(pollLiveNotifications, 4000);
+    setInterval(pollLiveNotifications, 35000);
+  }
 })();
 
 window.chartColors = ['#ff5722', '#e11d48', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#64748b'];

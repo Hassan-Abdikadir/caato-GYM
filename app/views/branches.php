@@ -154,8 +154,16 @@ foreach ($stats as $idx => $s):
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="toggle">
             <input type="hidden" name="id" value="<?= $s['id'] ?>">
-            <button class="btn btn-sm btn-outline-danger" data-confirm="<?= $s['status'] === 'active' ? 'Deactivate this branch? Its staff will not be able to sign in and it will stop accepting check-ins.' : 'Activate this branch?' ?>">
+            <button class="btn btn-sm btn-outline-warning" title="<?= $s['status'] === 'active' ? 'Deactivate Branch' : 'Activate Branch' ?>" data-confirm="<?= $s['status'] === 'active' ? 'Deactivate this branch? Its staff will not be able to sign in and it will stop accepting check-ins.' : 'Activate this branch?' ?>">
               <?= $s['status'] === 'active' ? '<i class="bi bi-slash-circle"></i>' : '<i class="bi bi-check-circle"></i>' ?>
+            </button>
+          </form>
+          <form method="post" class="d-inline">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="id" value="<?= $s['id'] ?>">
+            <button class="btn btn-sm btn-outline-danger" title="Delete Empty Branch" data-confirm="Permanently delete <?= e($s['name']) ?>? (Only branches with zero customers/records can be deleted)">
+              <i class="bi bi-trash3"></i>
             </button>
           </form>
         </div>

@@ -77,7 +77,14 @@ final class Auth
     public static function role(): string { return $_SESSION['user']['role'] ?? ''; }
     public static function branchId(): ?int { $b = $_SESSION['user']['branch_id'] ?? null; return $b ? (int) $b : null; }
     public static function isSuper(): bool { return self::role() === 'super_admin'; }
-    public static function can(string $p): bool { return self::isSuper() || in_array($p, $_SESSION['perms'] ?? [], true); }
+    public static function isManager(): bool { return self::role() === 'branch_manager'; }
+    public static function canManageBranches(): bool { return self::isSuper() || self::can('branches.manage'); }
+    public static function can(string $p): bool
+    {
+        if (self::isSuper()) return true;
+        if (self::isManager() && $p === 'branches.manage') return true;
+        return in_array($p, $_SESSION['perms'] ?? [], true);
+    }
 
     public static function need(string $perm = ''): void
     {
@@ -89,15 +96,15 @@ final class Auth
         }
     }
 
-    /** Branch used for new records: the user's own branch, or (Super Admin) the posted branch. */
+    /** Branch used for new records: the user's own branch, or (Super Admin / Branch Manager) the posted branch. */
     public static function resolveBranch($posted): int
     {
-        if (!self::isSuper()) {
+        if (!self::canManageBranches()) {
             $b = self::branchId();
             if (!$b) throw new RuntimeException('Your account is not assigned to a branch.');
             return $b;
         }
-        $b = (int) $posted;
+        $b = (int) ($posted ?: self::branchId());
         if (!$b || !DB::val("SELECT id FROM branches WHERE id=? AND status='active'", [$b]))
             throw new RuntimeException('Please select an active branch.');
         return $b;

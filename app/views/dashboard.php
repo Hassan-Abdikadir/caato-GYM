@@ -83,14 +83,14 @@ $roleBanners = [
 
     <div class="col-xl-5">
       <div class="p-3 rounded-4" style="background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(12px)">
-        <?php if (Auth::isSuper()): ?>
+        <?php if (Auth::canManageBranches()): ?>
         <form method="get" class="mb-3">
           <input type="hidden" name="page" value="dashboard">
           <label class="form-label text-white-50 small fw-bold text-uppercase mb-1" style="font-size:0.68rem;letter-spacing:0.08em">
             <i class="bi bi-diagram-3-fill text-brand me-1"></i> Active Facility Scope Filter
           </label>
           <select name="branch" class="form-select form-select-sm bg-dark text-white border-secondary fw-semibold" onchange="this.form.submit()">
-            <?= opts(branch_list(false), $B, 'id', 'name', '🌐 All 6 Branches (Unified Enterprise)') ?>
+            <?= opts(branch_list(false), $B, 'id', 'name', '🌐 All Branches (Unified Network)') ?>
           </select>
         </form>
         <?php else: ?>
@@ -202,7 +202,7 @@ if ($role === 'super_admin') {
         ['Expiring in ' . $days . ' Days', $S['expiring'], 'bi-alarm-fill', 'amber', url('notifications', ['type' => 'expiring_soon']), 'EXPIRY WINDOW', 'Send WhatsApp Alert'],
         ['Branch Staff', $S['employees'], 'bi-person-badge-fill', 'cyan', url('employees'), 'HR & PAYROLL', 'Assigned Team Members'],
         ['Coaches & Classes', $S['classes'] . ' Classes', 'bi-trophy-fill', 'violet', url('classes'), $S['trainers'] . ' COACHES', 'Studio Timetable'],
-        ['Equipment Status', $S['eq_alert'] ? $S['eq_alert'] . ' Alert' : 'Healthy', 'bi-tools', $S['eq_alert'] ? 'red' : 'green', url('equipment'), 'HARDWARE FLEET', $S['eq_alert'] ? 'Needs Service' : 'All Operational'],
+        ['Branch Network & Gear', $S['branches'] . ' Branches', 'bi-diagram-3-fill', $S['eq_alert'] ? 'red' : 'green', url('branches'), 'ADD / MANAGE NODES', $S['eq_alert'] ? $S['eq_alert'] . ' Gear Alert' : 'Manage All Branches'],
     ];
 } elseif ($role === 'receptionist') {
     $cards = [
@@ -498,19 +498,19 @@ if ($role === 'super_admin') {
 </div>
 <?php endif; ?>
 
-<?php if ($role === 'super_admin' && count($branchStats) > 1): ?>
-<!-- 6-Branch Live Telemetry Matrix (Strictly Super Admin Only) -->
+<?php if (Auth::canManageBranches() && count($branchStats) >= 1): ?>
+<!-- Multi-Branch Live Telemetry Matrix (Super Admin & Branch Manager) -->
 <div class="card card-bento-panel mb-4">
   <i class="bi bi-diagram-3-fill panel-watermark"></i>
   <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
     <div class="d-flex align-items-center gap-2">
       <span class="panel-hdr-ico brand"><i class="bi bi-buildings-fill"></i></span>
       <div>
-        <div class="lh-1">6-Branch Live Telemetry &amp; Performance Matrix</div>
+        <div class="lh-1">Multi-Branch Live Telemetry &amp; Performance Matrix</div>
         <small class="text-muted fw-normal" style="font-size:0.72rem;font-family:'Outfit'">Real-time facility comparison: managers, active passes, biometric gate traffic &amp; revenue</small>
       </div>
     </div>
-    <a href="<?= url('branches') ?>" class="btn btn-sm btn-outline-brand py-1 px-3"><i class="bi bi-gear-wide-connected"></i> Manage Facilities &rarr;</a>
+    <a href="<?= url('branches') ?>" class="btn btn-sm btn-brand py-1 px-3"><i class="bi bi-building-add"></i> Add / Manage Branches &rarr;</a>
   </div>
   <div class="table-responsive position-relative" style="z-index:2">
     <table class="table table-hover table-pro-matrix align-middle mb-0">
@@ -579,7 +579,8 @@ if ($role === 'super_admin') {
     </table>
   </div>
 </div>
-<?php elseif ($role === 'branch_manager'): ?>
+<?php endif; ?>
+<?php if ($role === 'branch_manager'): ?>
 <!-- Branch Manager Dedicated 3D Command Panels: Branch Workforce & Live Branch Revenue Ledger -->
 <div class="row g-3 mb-4">
   <div class="col-xl-6">
@@ -1263,27 +1264,37 @@ if ($role === 'super_admin') {
 </div>
 <?php endif; ?>
 
-<!-- Expiring Alerts (with 1-Click WhatsApp) & Live Door Check-ins / Accountant Receivables -->
-<div class="row g-3">
-  <div class="col-lg-<?= (Auth::can('attendance.view') || $role === 'accountant') ? '6' : '12' ?>">
+<!-- Expiring Alerts (5-Day Warning) & Expired Memberships Auto-Message Hub + Live Door Check-ins -->
+<div class="row g-3 mb-4">
+  <!-- 1. 5-Day Pre-Expiry Warning Queue -->
+  <div class="col-lg-6">
     <div class="card card-bento-panel h-100">
-      <i class="bi bi-hourglass-split panel-watermark"></i>
-      <div class="card-header d-flex align-items-center justify-content-between">
+      <i class="bi bi-alarm-fill panel-watermark"></i>
+      <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div class="d-flex align-items-center gap-2">
-          <span class="panel-hdr-ico red"><i class="bi bi-hourglass-split"></i></span>
+          <span class="panel-hdr-ico amber"><i class="bi bi-alarm-fill"></i></span>
           <div>
-            <div class="lh-1">Memberships Expiring Soon</div>
-            <small class="text-muted fw-normal" style="font-size:0.71rem;font-family:'Outfit'">1-Click Direct WhatsApp Renewal Alerts</small>
+            <div class="lh-1">5-Day Pre-Expiry Warning Queue (<?= count($expiring) ?>)</div>
+            <small class="text-muted fw-normal" style="font-size:0.71rem;font-family:'Outfit'">Fariinta digniinta 5 maalmood ka hor inta aanay lacagtu ka dhammaan</small>
           </div>
         </div>
-        <span class="badge text-bg-warning">Next <?= $days ?> Days</span>
+        <div class="d-flex gap-1 align-items-center">
+          <?php if ($expiring): ?>
+            <button type="button" class="btn btn-sm btn-whatsapp py-1 px-2" onclick="broadcastExpiryWhatsApp('5day')" title="Send 5-Day Warning to All Listed Members">
+              <i class="bi bi-whatsapp"></i> Broadcast 5-Day Alert
+            </button>
+          <?php endif; ?>
+          <span class="badge text-bg-warning">5-Day Window</span>
+        </div>
       </div>
       <div class="table-responsive position-relative" style="z-index:2">
         <table class="table table-hover table-pro-matrix mb-0 align-middle">
-          <thead><tr><th>Member</th><th>Plan</th><th>Expires</th><th class="text-end">Remind</th></tr></thead>
+          <thead><tr><th>Member</th><th>Plan</th><th>Days Left</th><th class="text-end">Auto Message</th></tr></thead>
           <tbody>
           <?php foreach ($expiring as $r):
-            $waMsg = "Asc {$r['full_name']}, xubinnimadaada CAATO FITNESS GYM ({$r['plan']}) waxay ku egtahay " . fmt_date($r['end_date']) . ". Fadlan cusboonaysii si aad u sii wadato tababarkaaga. Mahadsanid!";
+            $daysLeft = max(0, (int) floor((strtotime($r['end_date']) - strtotime(date('Y-m-d'))) / 86400));
+            $waMsg = build_expiry_customer_message($r, '5day');
+            $waLink = whatsapp_url($r['phone'], $waMsg);
           ?>
             <tr>
               <td>
@@ -1291,15 +1302,21 @@ if ($role === 'super_admin') {
                   <img src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-semibold" href="<?= url('customer_view', ['id' => $r['id']]) ?>"><?= e($r['full_name']) ?></a>
-                    <small class="text-muted d-block font-monospace"><?= e($r['customer_code']) ?></small>
+                    <small class="text-muted d-block font-monospace"><?= e($r['customer_code']) ?> · <?= e($r['phone']) ?></small>
                   </div>
                 </div>
               </td>
               <td><span class="badge text-bg-light border"><?= e($r['plan']) ?></span></td>
-              <td><span class="badge text-bg-warning"><?= fmt_date($r['end_date']) ?></span></td>
-              <td class="text-end">
-                <a href="<?= e(whatsapp_url($r['phone'], $waMsg)) ?>" target="_blank" class="btn btn-sm btn-whatsapp py-1 px-2" title="Send WhatsApp Expiry Reminder">
-                  <i class="bi bi-whatsapp"></i>
+              <td>
+                <span class="badge text-bg-warning"><?= $daysLeft === 0 ? 'Expires Today' : $daysLeft . ' maalmood' ?></span>
+                <small class="d-block text-muted" style="font-size:0.68rem"><?= fmt_date($r['end_date']) ?></small>
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="<?= e($waLink) ?>" target="_blank" data-wa-batch="5day" class="btn btn-sm btn-whatsapp py-1 px-2" title="<?= e($waMsg) ?>">
+                  <i class="bi bi-whatsapp"></i> 5-Day Fariin
+                </a>
+                <a href="<?= url('customer_view', ['id' => $r['id']]) ?>#renew" class="btn btn-sm btn-outline-brand py-1 px-2">
+                  Renew
                 </a>
               </td>
             </tr>
@@ -1312,8 +1329,70 @@ if ($role === 'super_admin') {
     </div>
   </div>
 
-  <?php if (Auth::can('attendance.view')): ?>
+  <!-- 2. Expired Memberships Auto-Message Queue ("Macmiil lacagtii way kaa dhamaatay ee dib isku diiwaan geli") -->
   <div class="col-lg-6">
+    <div class="card card-bento-panel h-100">
+      <i class="bi bi-x-octagon-fill panel-watermark"></i>
+      <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="panel-hdr-ico red"><i class="bi bi-x-octagon-fill"></i></span>
+          <div>
+            <div class="lh-1">Expired Memberships — Dib u Diiwaangelin (<?= count($expiredMembers ?? []) ?>)</div>
+            <small class="text-muted fw-normal" style="font-size:0.71rem;font-family:'Outfit'">"Macmiil lacagtii way kaa dhamaatay ee dib isku diiwaan geli"</small>
+          </div>
+        </div>
+        <div class="d-flex gap-1 align-items-center">
+          <?php if (!empty($expiredMembers)): ?>
+            <button type="button" class="btn btn-sm btn-whatsapp py-1 px-2" onclick="broadcastExpiryWhatsApp('expired')" title="Send Expired Renewal Message to All Listed Members">
+              <i class="bi bi-whatsapp"></i> Broadcast Expired Alert
+            </button>
+          <?php endif; ?>
+          <span class="badge text-bg-danger">Action Required</span>
+        </div>
+      </div>
+      <div class="table-responsive position-relative" style="z-index:2">
+        <table class="table table-hover table-pro-matrix mb-0 align-middle">
+          <thead><tr><th>Member</th><th>Plan</th><th>Expired On</th><th class="text-end">Auto Message</th></tr></thead>
+          <tbody>
+          <?php foreach (($expiredMembers ?? []) as $er):
+            $expWaMsg  = build_expiry_customer_message($er, 'expired');
+            $expWaLink = whatsapp_url($er['phone'], $expWaMsg);
+          ?>
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="<?= photo_url($er['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <div>
+                    <a class="fw-semibold" href="<?= url('customer_view', ['id' => $er['id']]) ?>"><?= e($er['full_name']) ?></a>
+                    <small class="text-muted d-block font-monospace"><?= e($er['customer_code']) ?> · <?= e($er['phone']) ?></small>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge text-bg-light border"><?= e($er['plan']) ?></span></td>
+              <td><span class="badge text-bg-danger"><?= fmt_date($er['end_date']) ?></span></td>
+              <td class="text-end text-nowrap">
+                <a href="<?= e($expWaLink) ?>" target="_blank" data-wa-batch="expired" class="btn btn-sm btn-whatsapp py-1 px-2" title="<?= e($expWaMsg) ?>">
+                  <i class="bi bi-whatsapp"></i> Dir Fariinta
+                </a>
+                <a href="<?= url('customer_view', ['id' => $er['id']]) ?>#renew" class="btn btn-sm btn-brand py-1 px-2">
+                  Renew
+                </a>
+              </td>
+            </tr>
+          <?php endforeach; if (empty($expiredMembers)): ?>
+            <tr><td colspan="4" class="text-muted p-4 text-center"><i class="bi bi-check2-circle text-success fs-3 d-block mb-1"></i> Zero expired memberships awaiting renewal!</td></tr>
+          <?php endif; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Live Door Check-ins / Accountant Receivables -->
+<div class="row g-3">
+  <?php if (Auth::can('attendance.view')): ?>
+  <div class="col-lg-12">
     <div class="card card-bento-panel h-100">
       <i class="bi bi-fingerprint panel-watermark"></i>
       <div class="card-header d-flex align-items-center justify-content-between">
@@ -1363,7 +1442,7 @@ if ($role === 'super_admin') {
     </div>
   </div>
   <?php elseif ($role === 'accountant'): ?>
-  <div class="col-lg-6">
+  <div class="col-lg-12">
     <div class="card card-bento-panel h-100">
       <i class="bi bi-exclamation-octagon-fill panel-watermark"></i>
       <div class="card-header d-flex align-items-center justify-content-between">

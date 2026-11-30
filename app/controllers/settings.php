@@ -10,6 +10,7 @@ if (is_post()) {
             set_setting('gym_name', req('gym_name') ?: 'Caato Gym');
             set_setting('gym_phone', req('gym_phone')); set_setting('gym_address', req('gym_address'));
             set_setting('gym_whatsapp', req('gym_whatsapp'));
+            set_setting('auto_sms_webhook_url', req('auto_sms_webhook_url'));
             audit('settings_update', 'settings', null, 'General settings'); flash('success', 'Settings saved.');
         } elseif ($a === 'smtp') {
             set_setting('smtp_host', req('smtp_host')); set_setting('smtp_port', req('smtp_port') ?: '587');

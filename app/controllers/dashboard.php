@@ -1,12 +1,12 @@
 <?php
 Auth::need('dashboard.view');
-$B = Auth::isSuper() ? (int) req('branch') : (int) (Auth::branchId() ?: -1);
+$B = Auth::canManageBranches() ? (int) req('branch') : (int) (Auth::branchId() ?: -1);
 $cw = $B ? " AND c.registered_branch_id=$B" : '';
 $pw = $B ? " AND p.branch_id=$B" : '';
 $aw = $B ? " AND a.branch_id=$B" : '';
 $xw = $B ? " AND x.branch_id=$B" : '';
 $sw = $B ? " AND s.branch_id=$B" : '';
-$days = (int) setting('expiry_warning_days', '7');
+$days = (int) setting('expiry_warning_days', '5');
 $showMoney = Auth::can('payments.view');
 
 // Mega single-roundtrip KPI query combining Payments, POS, Expenses, Customers, Memberships, Attendance & Organization counts
@@ -131,7 +131,8 @@ $charts = [
                 'visits' => array_map(fn($b) => (int) $b['attendance_month'], $branchStats),
                 'customers' => array_map(fn($b) => (int) $b['customers'], $branchStats)],
 ];
-$expiring = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.profile_picture, m.end_date, pl.name AS plan FROM memberships m JOIN customers c ON c.id=m.customer_id JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.status='active' AND m.end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL $days DAY$cw ORDER BY m.end_date LIMIT 8");
+$expiring = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.email, c.profile_picture, m.end_date, pl.name AS plan FROM memberships m JOIN customers c ON c.id=m.customer_id JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.status='active' AND m.end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL $days DAY$cw ORDER BY m.end_date LIMIT 10");
+$expiredMembers = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.email, c.profile_picture, m.end_date, pl.name AS plan FROM memberships m JOIN customers c ON c.id=m.customer_id JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.status='expired' AND c.status='active'$cw AND NOT EXISTS(SELECT 1 FROM memberships y WHERE y.customer_id=c.id AND y.status='active' AND y.end_date>=CURDATE()) ORDER BY m.end_date DESC LIMIT 10");
 $recent = DB::all("SELECT a.check_in_at, a.checkin_method, c.id, c.full_name, c.customer_code, c.profile_picture, b.name AS branch, rb.name AS reg_branch FROM attendance a JOIN customers c ON c.id=a.customer_id JOIN branches b ON b.id=a.branch_id JOIN branches rb ON rb.id=c.registered_branch_id WHERE 1=1$aw ORDER BY a.id DESC LIMIT 8");
 
 // Branch Manager Dedicated Telemetry: Assigned Branch Info, Branch Workforce & Latest Branch Revenue Ledger
@@ -198,6 +199,7 @@ render('dashboard', [
     'S' => $S,
     'charts' => $charts,
     'expiring' => $expiring,
+    'expiredMembers' => $expiredMembers,
     'recent' => $recent,
     'branchStats' => $branchStats,
     'channelSplit' => $channelSplit,

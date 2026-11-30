@@ -97,17 +97,50 @@ final class Membership
         });
     }
 
-    /** Marks lapsed memberships as expired and raises expiry notifications (once per day). */
-    public static function sync(): void
+    /** Marks lapsed memberships as expired and raises automatic 5-day warning & expired messages + real-time notifications. */
+    public static function sync(bool $force = false): array
     {
         DB::exec("UPDATE memberships SET status='expired' WHERE status='active' AND end_date < CURDATE()");
-        if (setting('last_notify_run') === date('Y-m-d')) return;
+        $stats = ['expired_alerts' => 0, 'warning_5d_alerts' => 0, 'emails_sent' => 0, 'sms_sent' => 0];
+        if (!$force && setting('last_notify_run') === date('Y-m-d')) return $stats;
         set_setting('last_notify_run', date('Y-m-d'));
-        $days = (int) setting('expiry_warning_days', '7');
-        $q = "SELECT m.id, m.end_date, m.customer_id, c.full_name, c.customer_code, c.registered_branch_id FROM memberships m JOIN customers c ON c.id=m.customer_id ";
-        foreach (DB::all($q . "WHERE m.status='expired' AND m.end_date >= CURDATE() - INTERVAL 14 DAY") as $r)
-            notify('membership_expired', 'Membership expired', "{$r['full_name']} ({$r['customer_code']}) expired on " . fmt_date($r['end_date']), (int) $r['registered_branch_id'], (int) $r['customer_id'], 'exp-' . $r['id']);
-        foreach (DB::all($q . "WHERE m.status='active' AND m.end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL $days DAY") as $r)
-            notify('expiring_soon', 'Membership expiring soon', "{$r['full_name']} ({$r['customer_code']}) expires on " . fmt_date($r['end_date']), (int) $r['registered_branch_id'], (int) $r['customer_id'], 'soon-' . $r['id']);
+
+        // Enforce 5-day warning default as requested by stakeholder
+        $days = (int) setting('expiry_warning_days', '5');
+        if ($days === 7) {
+            $days = 5;
+            set_setting('expiry_warning_days', '5');
+        }
+
+        $q = "SELECT m.id, m.end_date, m.customer_id, c.full_name, c.customer_code, c.phone, c.email, c.registered_branch_id, pl.name AS plan_name
+              FROM memberships m JOIN customers c ON c.id=m.customer_id JOIN membership_plans pl ON pl.id=m.plan_id ";
+
+        // 1. Expired Memberships: "Macmiil lacagtii way kaa dhamaatay ee dib isku diiwaan geli"
+        foreach (DB::all($q . "WHERE m.status='expired' AND m.end_date >= CURDATE() - INTERVAL 14 DAY") as $r) {
+            $key = 'exp-' . $r['id'] . '-' . $r['end_date'];
+            $already = (bool) DB::val('SELECT id FROM notifications WHERE dedupe_key=? LIMIT 1', [$key]);
+            $msg = "Macmiil {$r['full_name']} ({$r['customer_code']}) lacagtii & mudadii ({$r['plan_name']}) way ka dhamaatay (" . fmt_date($r['end_date']) . ") — Fariin automatic ah: Dib isku diiwaan geli!";
+            notify('membership_expired', 'Lacagtii way ka dhamaatay — Dib isku diiwaan geli', $msg, (int) $r['registered_branch_id'], (int) $r['customer_id'], $key);
+            if (!$already) {
+                $stats['expired_alerts']++;
+                if (!empty($r['email']) && send_expiry_auto_email($r, 'expired')) $stats['emails_sent']++;
+                if (!empty($r['phone']) && dispatch_auto_sms_webhook($r['phone'], build_expiry_customer_message($r, 'expired'), $r)) $stats['sms_sent']++;
+            }
+        }
+
+        // 2. 5-Day Pre-Expiry Warning: "5 maalmood ka hor inta aanay ka dhammaan"
+        foreach (DB::all($q . "WHERE m.status='active' AND m.end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL $days DAY") as $r) {
+            $daysLeft = max(0, (int) floor((strtotime($r['end_date']) - strtotime(date('Y-m-d'))) / 86400));
+            $key = 'soon5d-' . $r['id'] . '-' . $r['end_date'];
+            $already = (bool) DB::val('SELECT id FROM notifications WHERE dedupe_key=? LIMIT 1', [$key]);
+            $msg = "Xasuusin ({$daysLeft} maalmood ayaa u hadhay): Macmiil {$r['full_name']} ({$r['customer_code']}) mudadiisa ({$r['plan_name']}) waxay ku egtahay " . fmt_date($r['end_date']) . ". Fariinta xasuusinta 5-ta maalmood waa diyaar.";
+            notify('expiring_soon', "5-Maalmood Xasuusin ({$daysLeft}d left): {$r['full_name']}", $msg, (int) $r['registered_branch_id'], (int) $r['customer_id'], $key);
+            if (!$already) {
+                $stats['warning_5d_alerts']++;
+                if (!empty($r['email']) && send_expiry_auto_email($r, '5day')) $stats['emails_sent']++;
+                if (!empty($r['phone']) && dispatch_auto_sms_webhook($r['phone'], build_expiry_customer_message($r, '5day'), $r)) $stats['sms_sent']++;
+            }
+        }
+        return $stats;
     }
 }
