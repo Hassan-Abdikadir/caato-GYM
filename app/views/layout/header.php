@@ -25,8 +25,9 @@ $navGroups = [
         ['settings', 'System Settings', 'bi-sliders', 'settings.manage', ''],
     ],
 ];
+$curPage = defined('PAGE') ? PAGE : (string) ($_GET['page'] ?? 'dashboard');
 [$nsc, $nsp] = Auth::isSuper() ? ['', []] : [' AND (branch_id IS NULL OR branch_id=?)', [Auth::branchId() ?? 0]];
-if (!empty($_SESSION['_notif_cache']) && (time() - (int) ($_SESSION['_notif_ts'] ?? 0)) < 45 && PAGE !== 'notifications') {
+if (!empty($_SESSION['_notif_cache']) && (time() - (int) ($_SESSION['_notif_ts'] ?? 0)) < 45 && $curPage !== 'notifications') {
     [$unread, $recentN] = $_SESSION['_notif_cache'];
 } else {
     $recentN = DB::all('SELECT *, (SELECT COUNT(*) FROM notifications WHERE is_read=0' . $nsc . ') AS total_unread FROM notifications WHERE 1=1' . $nsc . ' ORDER BY id DESC LIMIT 6', array_merge($nsp, $nsp));
@@ -80,7 +81,7 @@ $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
     ?>
       <div class="nav-section-title"><?= e($groupTitle) ?></div>
       <?php foreach ($visible as [$p, $label, $icon, $perm, $tag]):
-        $isActive = PAGE === $p || (in_array(PAGE, ['customer_view', 'customer_edit'], true) && $p === 'customers');
+        $isActive = $curPage === $p || (in_array($curPage, ['customer_view', 'customer_edit'], true) && $p === 'customers');
         $tagClass = $tag === 'LIVE' ? 'nav-badge-live' : ($tag === 'NEW' ? 'nav-badge-new' : 'nav-badge-count');
       ?>
         <a class="nav-link <?= $isActive ? 'active' : '' ?>" href="<?= url($p) ?>" title="<?= e($label) ?>">

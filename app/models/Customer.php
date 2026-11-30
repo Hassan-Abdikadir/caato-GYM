@@ -1,11 +1,16 @@
 <?php
 final class Customer
 {
-    // Current membership = running one first, then a future-dated paid one, then the most recent record
-    const CUR = "(SELECT m2.id FROM memberships m2 WHERE m2.customer_id=c.id ORDER BY
-        (m2.status='active' AND m2.start_date<=CURDATE() AND m2.end_date>=CURDATE()) DESC,
-        (m2.status='active' AND m2.start_date>CURDATE()) DESC, m2.id DESC LIMIT 1)";
     const EFF = "CASE WHEN m.id IS NULL THEN 'none' WHEN m.status='active' AND m.end_date<CURDATE() THEN 'expired' ELSE m.status END";
+
+    /** Derived table of each customer's current/latest membership_id (100% compatible with TiDB Cloud, MySQL 8 & SQLite) */
+    public static function curJoin(): string
+    {
+        return "LEFT JOIN (
+            SELECT customer_id, MAX(id) AS cur_ms_id FROM memberships GROUP BY customer_id
+        ) cm ON cm.customer_id = c.id
+        LEFT JOIN memberships m ON m.id = cm.cur_ms_id";
+    }
 
     public static function base(): string
     {
@@ -15,7 +20,7 @@ final class Customer
                 (SELECT COUNT(*) FROM attendance a2 WHERE a2.customer_id=c.id) AS total_visits
                 FROM customers c JOIN branches b ON b.id=c.registered_branch_id
                 LEFT JOIN trainers t ON t.id=c.assigned_trainer_id
-                LEFT JOIN memberships m ON m.id=" . self::CUR . "
+                " . self::curJoin() . "
                 LEFT JOIN membership_plans p ON p.id=m.plan_id ";
     }
 
@@ -42,7 +47,7 @@ final class Customer
         }
         if ($branch) { $w .= ' AND c.registered_branch_id=?'; $p[] = $branch; }
         if ($status !== '') { $w .= ' AND (' . self::EFF . ')=?'; $p[] = $status; }
-        $total = (int) DB::val('SELECT COUNT(*) FROM customers c LEFT JOIN memberships m ON m.id=' . self::CUR . $w, $p);
+        $total = (int) DB::val('SELECT COUNT(*) FROM customers c ' . self::curJoin() . $w, $p);
         $rows = DB::all(self::base() . $w . ' ORDER BY c.full_name LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset, $p);
         return [$rows, $total];
     }
