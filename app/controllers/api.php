@@ -203,6 +203,36 @@ try {
         ]);
     }
 
+    // Direct Manager-to-Customer WhatsApp Dispatch & Audit Endpoint
+    if ($a === 'send_whatsapp_alert' && is_post()) {
+        if (!Auth::check()) json_out(['ok' => false, 'message' => 'Not signed in.'], 401);
+        $cid  = (int) req('customer_id');
+        $mode = in_array(req('mode'), ['5day', 'expired', 'welcome', 'balance'], true) ? req('mode') : 'expired';
+        $c = Customer::find($cid);
+        if (!$c) json_out(['ok' => false, 'message' => 'Customer not found.'], 404);
+
+        if ($mode === 'welcome') {
+            $msg = "Asc {$c['full_name']}, kusoo dhawow CAATO FITNESS GYM! Lambarkaaga xubinnimadu waa {$c['customer_code']}. Kaadhkaagu wuxuu ka shaqaynayaa dhammaan laamaha.";
+        } elseif ($mode === 'balance') {
+            $bal = $c['ms_id'] ? max(0, round((float) $c['ms_price'] - (float) $c['amount_paid'], 2)) : 0;
+            $msg = "Asc {$c['full_name']} ({$c['customer_code']}), xasuusin ka socota Manager-ka CAATO FITNESS GYM: baaqiga lacagta xubinnimadaada ({$c['plan_name']}) waa " . money($bal) . ". Fadlan bixi si kaadhkaagu u shaqeeyo. Mahadsanid!";
+        } else {
+            $msg = build_expiry_customer_message($c, $mode);
+        }
+
+        $waUrl = whatsapp_url($c['phone'], $msg);
+        $apiSent = dispatch_auto_sms_webhook($c['phone'], $msg, $c);
+        audit('whatsapp_alert_' . $mode, 'customer', $cid, "WhatsApp ($mode) to {$c['phone']}" . ($apiSent ? ' [Cloud API]' : ' [Direct WhatsApp]'));
+
+        json_out([
+            'ok'       => true,
+            'api_sent' => $apiSent,
+            'wa_url'   => $waUrl,
+            'phone'    => $c['phone'],
+            'message'  => $msg,
+        ]);
+    }
+
     json_out(['ok' => false, 'message' => 'Unknown API action.'], 400);
 } catch (RuntimeException $e) {
     json_out(['ok' => false, 'message' => $e->getMessage(), 'level' => 'danger'], 422);

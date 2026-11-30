@@ -5,16 +5,19 @@ $latestMetric = $metrics[0] ?? null;
 [$bmiLabel, $bmiColor] = bmi_status(isset($latestMetric['bmi']) ? (float) $latestMetric['bmi'] : null);
 
 $waWelcome = "Asc {$c['full_name']}, kusoo dhawow CAATO FITNESS GYM! Lambarkaaga xubinnimadu waa {$c['customer_code']}. Kaadhkaagu wuxuu ka shaqaynayaa dhammaan 6-da laamood.";
+$wa5Day    = build_expiry_customer_message($c, '5day');
+$waExpired = build_expiry_customer_message($c, 'expired');
 $waRemind = $balance > 0
     ? "Asc {$c['full_name']} ({$c['customer_code']}), waxaan ku xasuusinaynaa baaqiga lacagta xubinnimadaada CAATO FITNESS GYM oo ah " . money($balance) . ". Fadlan bixi si kaadhkaagu u shaqeeyo. Mahadsanid!"
-    : "Asc {$c['full_name']} ({$c['customer_code']}), xubinnimadaada CAATO FITNESS GYM ({$c['plan_name']}) waxay ku egtahay " . fmt_date($c['end_date']) . ". Fadlan cusboonaysii waqtigeeda. Mahadsanid!";
+    : ($c['eff_status'] === 'expired' ? $waExpired : $wa5Day);
 
 $totalDays = ($c['ms_id'] && $c['start_date'] && $c['end_date']) ? max(1, (int) round((strtotime($c['end_date']) - strtotime($c['start_date'])) / 86400) + 1) : 0;
 $daysLeft = ($c['ms_id'] && $c['end_date']) ? max(0, (int) floor((strtotime($c['end_date']) - strtotime(date('Y-m-d'))) / 86400)) : 0;
 $pctLeft = $totalDays > 0 ? min(100, max(0, (int) round(($daysLeft / $totalDays) * 100))) : 0;
 ?>
 <?php
-$cvActs = '<a class="btn btn-whatsapp btn-sm px-3 py-2" href="' . e(whatsapp_url($c['phone'], $waRemind)) . '" target="_blank"><i class="bi bi-whatsapp"></i> WhatsApp Alert</a>'
+$cvActs = '<a class="btn btn-whatsapp btn-sm px-3 py-2" href="' . e(whatsapp_url($c['phone'], $waExpired)) . '" target="_blank" onclick="return sendManagerWhatsApp(event, ' . (int)$c['id'] . ', \'expired\', this.href)" title="U dir WhatsApp: Macmiil lacagtii way kaa dhamaatay ee dib isku diiwaan geli"><i class="bi bi-whatsapp"></i> WhatsApp: Lacagtii Way Dhamaatay</a>'
+  . '<a class="btn btn-whatsapp btn-sm px-3 py-2" style="background:linear-gradient(135deg,#059669,#10b981)" href="' . e(whatsapp_url($c['phone'], $wa5Day)) . '" target="_blank" onclick="return sendManagerWhatsApp(event, ' . (int)$c['id'] . ', \'5day\', this.href)" title="U dir WhatsApp: Digniinta 5 Maalmood ka hor"><i class="bi bi-whatsapp"></i> WhatsApp: 5-Maalmood Digniin</a>'
   . '<a class="btn btn-sm px-3 py-2" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2)" href="' . url('customer_card', ['id' => $c['id']]) . '" target="_blank"><i class="bi bi-person-vcard-fill text-warning"></i> PVC ID Card</a>'
   . '<button type="button" class="btn btn-sm px-3 py-2" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2)" data-bs-toggle="modal" data-bs-target="#coachModal"><i class="bi bi-trophy-fill text-warning"></i> Coach &amp; Goal</button>';
 if (Auth::can('customers.edit')) {

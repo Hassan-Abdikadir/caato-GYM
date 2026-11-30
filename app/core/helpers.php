@@ -164,23 +164,45 @@ function send_expiry_auto_email(array $r, string $mode = 'expired'): bool
 }
 
 /**
- * Optional Webhook / SMS / WhatsApp Cloud API auto-dispatch if gateway URL is configured in settings.
+ * Optional Webhook / WhatsApp Cloud API (UltraMsg, WaSender, Meta Cloud API or Custom Webhook) auto-dispatch.
  */
 function dispatch_auto_sms_webhook(string $phone, string $message, array $meta = []): bool
 {
-    $webhook = trim(setting('auto_sms_webhook_url', ''));
-    if ($webhook === '' || !filter_var($webhook, FILTER_VALIDATE_URL)) return false;
     $d = preg_replace('/\D+/', '', $phone);
+    if ($d === '') return false;
     if (strlen($d) === 9 && ($d[0] === '6' || $d[0] === '7')) $d = '252' . $d;
     elseif (strlen($d) === 10 && $d[0] === '0') $d = '252' . substr($d, 1);
 
-    $payload = json_encode(['to' => '+' . $d, 'phone' => $d, 'message' => $message, 'meta' => $meta]);
+    // 1. UltraMsg / WhatsApp Cloud Instance + Token support
+    $waInstance = trim(setting('wa_instance_id', ''));
+    $waToken    = trim(setting('wa_api_token', ''));
+    if ($waInstance !== '' && $waToken !== '') {
+        $url = "https://api.ultramsg.com/" . rawurlencode($waInstance) . "/messages/chat";
+        $body = http_build_query(['token' => $waToken, 'to' => '+' . $d, 'body' => $message]);
+        $ctx = stream_context_create([
+            'http' => [
+                'method'  => 'POST',
+                'header'  => "Content-Type: application/x-www-form-urlencoded\r\n",
+                'content' => $body,
+                'timeout' => 4,
+            ],
+            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+        ]);
+        $res = @file_get_contents($url, false, $ctx);
+        if ($res !== false) return true;
+    }
+
+    // 2. Generic JSON Webhook URL support
+    $webhook = trim(setting('auto_sms_webhook_url', ''));
+    if ($webhook === '' || !filter_var($webhook, FILTER_VALIDATE_URL)) return false;
+
+    $payload = json_encode(['to' => '+' . $d, 'phone' => $d, 'body' => $message, 'message' => $message, 'token' => $waToken, 'meta' => $meta]);
     $ctx = stream_context_create([
         'http' => [
             'method'  => 'POST',
-            'header'  => "Content-Type: application/json\r\n",
+            'header'  => "Content-Type: application/json\r\n" . ($waToken !== '' ? "Authorization: Bearer {$waToken}\r\n" : ''),
             'content' => $payload,
-            'timeout' => 3,
+            'timeout' => 4,
         ],
         'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
     ]);

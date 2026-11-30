@@ -243,7 +243,7 @@ function planForm(p){
           <?= opts($plans, $pl, 'id', 'name', 'Plan: Any') ?>
         </select>
       </div>
-      <?php if (Auth::isSuper()): ?>
+      <?php if (Auth::canManageBranches()): ?>
       <div class="col-md-2">
         <select name="branch" class="form-select form-select-sm">
           <?= opts(branch_list(false), $br, 'id', 'name', 'Facility: All') ?>
@@ -317,6 +317,19 @@ function planForm(p){
           <td><?= badge($r['payment_status']) ?></td>
           <td><?= badge($r['eff']) ?></td>
           <td class="text-end text-nowrap">
+            <?php
+              $mWaMode = $r['eff'] === 'expired' ? 'expired' : '5day';
+              $mWaText = build_expiry_customer_message([
+                'full_name'     => $r['full_name'],
+                'customer_code' => $r['customer_code'],
+                'plan_name'     => $r['plan_name'],
+                'end_date'      => $r['end_date'],
+              ], $mWaMode);
+              $mWaHref = whatsapp_url($r['phone'], $mWaText);
+            ?>
+            <a href="<?= e($mWaHref) ?>" target="_blank" onclick="return sendManagerWhatsApp(event, <?= (int) $r['customer_id'] ?>, '<?= $mWaMode ?>', this.href)" class="btn btn-sm btn-whatsapp py-1 px-2" title="U dir WhatsApp lambarka <?= e($r['phone']) ?>: <?= e($mWaText) ?>">
+              <i class="bi bi-whatsapp"></i> <?= $r['eff'] === 'expired' ? 'Dir Expired WA' : ($dLeft <= 5 ? 'Dir 5-Day WA' : 'WhatsApp') ?>
+            </a>
             <?php if ($bal > 0 && Auth::can('payments.create') && $r['status'] !== 'cancelled'): ?>
               <button class="btn btn-sm btn-brand py-1 px-2" data-pay="<?= $r['id'] ?>" data-balance="<?= $bal ?>" data-who="<?= e($r['full_name']) ?>">
                 <i class="bi bi-cash-coin"></i> Pay <?= money($bal) ?>

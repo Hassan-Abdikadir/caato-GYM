@@ -116,10 +116,10 @@ page_banner(
           <input name="q" value="<?= e($q) ?>" class="form-control" placeholder="Search member name, phone, ID (CF-...) or fingerprint token…">
         </div>
       </div>
-      <?php if (Auth::isSuper()): ?>
+      <?php if (Auth::canManageBranches()): ?>
       <div class="col-md-3">
         <select name="branch" class="form-select">
-          <?= opts($allBranches, $br, 'id', 'name', 'Home Facility: All 6 Branches') ?>
+          <?= opts($allBranches, $br, 'id', 'name', 'Home Facility: All Branches') ?>
         </select>
       </div>
       <?php else: ?>
@@ -190,8 +190,24 @@ page_banner(
             <small class="text-muted"><?= (int) ($r['total_visits'] ?? 0) ?> visits</small>
           </td>
           <td class="pe-4 text-end text-nowrap">
-            <a class="btn btn-sm btn-whatsapp py-1 px-2" target="_blank" href="<?= e(whatsapp_url($r['phone'], "Asc {$r['full_name']} ({$r['customer_code']}), kusoo dhawow CAATO FITNESS GYM!")) ?>" title="Message on WhatsApp">
-              <i class="bi bi-whatsapp"></i>
+            <?php
+              $cDaysLeft = !empty($r['end_date']) ? (int) floor((strtotime($r['end_date']) - strtotime(date('Y-m-d'))) / 86400) : 999;
+              if ($r['eff_status'] === 'expired'):
+                $cWaMsg = build_expiry_customer_message($r, 'expired');
+                $cWaTitle = 'Dir Fariinta WhatsApp (Lacagtii way ka dhamaatay — Dib isku diiwaan geli)';
+                $cWaLbl = 'Expired WA';
+              elseif ($r['eff_status'] === 'active' && $cDaysLeft <= (int) setting('expiry_warning_days', '5')):
+                $cWaMsg = build_expiry_customer_message($r, '5day');
+                $cWaTitle = 'Dir Fariinta WhatsApp (5-Maalmood Digniin)';
+                $cWaLbl = '5-Day WA';
+              else:
+                $cWaMsg = "Asc {$r['full_name']} ({$r['customer_code']}), fariin ka socota Manager-ka CAATO FITNESS GYM!";
+                $cWaTitle = 'U dir WhatsApp lambarka ' . $r['phone'];
+                $cWaLbl = '';
+              endif;
+            ?>
+            <a class="btn btn-sm btn-whatsapp py-1 px-2" target="_blank" href="<?= e(whatsapp_url($r['phone'], $cWaMsg)) ?>" onclick="return sendManagerWhatsApp(event, <?= (int) $r['id'] ?>, '<?= $r['eff_status'] === 'expired' ? 'expired' : ($cDaysLeft <= 5 ? '5day' : 'welcome') ?>', this.href)" title="<?= e($cWaTitle) ?>">
+              <i class="bi bi-whatsapp"></i><?= $cWaLbl ? ' <span class="small">' . e($cWaLbl) . '</span>' : '' ?>
             </a>
             <a class="btn btn-sm btn-outline-secondary py-1 px-2" target="_blank" href="<?= url('customer_card', ['id' => $r['id']]) ?>" title="Digital PVC ID Card">
               <i class="bi bi-person-vcard-fill"></i>

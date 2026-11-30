@@ -325,11 +325,37 @@
     setTimeout(() => { try { el.remove(); } catch (e) {} }, 11000);
   };
 
+  window.sendManagerWhatsApp = function (e, customerId, mode, fallbackHref) {
+    // Open WhatsApp immediately in a new tab with the pre-filled Somali message to the customer's phone number
+    window.open(fallbackHref, '_blank');
+    if (e) e.preventDefault();
+    if (window.CAATO && CAATO.api && customerId) {
+      const body = new URLSearchParams({customer_id: String(customerId), mode: String(mode || 'expired')});
+      fetch(CAATO.api + '&action=send_whatsapp_alert', {
+        method: 'POST',
+        headers: {'X-CSRF-Token': CAATO.csrf, 'Content-Type': 'application/x-www-form-urlencoded'},
+        body
+      }).catch(() => {});
+    }
+    return false;
+  };
+
   window.broadcastExpiryWhatsApp = function (mode) {
     const links = Array.from(document.querySelectorAll(`a[data-wa-batch="${mode}"]`));
     if (!links.length) return;
     links.slice(0, 5).forEach((a, idx) => {
-      setTimeout(() => window.open(a.href, '_blank'), idx * 450);
+      setTimeout(() => {
+        window.open(a.href, '_blank');
+        const cid = a.dataset.cid;
+        if (cid && window.CAATO && CAATO.api) {
+          const body = new URLSearchParams({customer_id: String(cid), mode: String(mode)});
+          fetch(CAATO.api + '&action=send_whatsapp_alert', {
+            method: 'POST',
+            headers: {'X-CSRF-Token': CAATO.csrf, 'Content-Type': 'application/x-www-form-urlencoded'},
+            body
+          }).catch(() => {});
+        }
+      }, idx * 450);
     });
   };
 

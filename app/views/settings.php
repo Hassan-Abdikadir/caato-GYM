@@ -123,9 +123,17 @@ page_banner(
       <label class="form-label small fw-semibold">"Expiring Soon" Warning Window (Days Before Expiry)</label>
       <input type="number" name="expiry_warning_days" min="1" max="60" value="<?= e(setting('expiry_warning_days', '5')) ?>" class="form-control" required>
     </div>
+    <div class="col-6">
+      <label class="form-label small fw-semibold"><i class="bi bi-whatsapp text-success me-1"></i> WhatsApp Cloud API Instance ID <small class="text-muted">(Optional — UltraMsg)</small></label>
+      <input name="wa_instance_id" value="<?= e(setting('wa_instance_id')) ?>" class="form-control font-monospace" placeholder="e.g. instance12345">
+    </div>
+    <div class="col-6">
+      <label class="form-label small fw-semibold"><i class="bi bi-key-fill text-warning me-1"></i> WhatsApp Cloud API Token <small class="text-muted">(Optional)</small></label>
+      <input name="wa_api_token" value="<?= e(setting('wa_api_token')) ?>" class="form-control font-monospace" placeholder="UltraMsg or Webhook Bearer token">
+    </div>
     <div class="col-12">
-      <label class="form-label small fw-semibold">Automated SMS / WhatsApp Gateway Webhook URL <small class="text-muted">(Optional — auto-dispatches 5-day &amp; expired messages)</small></label>
-      <input name="auto_sms_webhook_url" value="<?= e(setting('auto_sms_webhook_url')) ?>" class="form-control" placeholder="https://api.ultramsg.com/... or custom SMS/WhatsApp webhook">
+      <label class="form-label small fw-semibold">Custom WhatsApp / SMS Webhook URL <small class="text-muted">(Optional — auto-dispatches to customer phone on 5-day &amp; expiry)</small></label>
+      <input name="auto_sms_webhook_url" value="<?= e(setting('auto_sms_webhook_url')) ?>" class="form-control" placeholder="https://api.ultramsg.com/... or custom WhatsApp gateway webhook">
     </div>
     <div class="col-12">
       <label class="form-label small fw-semibold">Head Office Phone</label>

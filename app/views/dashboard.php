@@ -1312,8 +1312,8 @@ if ($role === 'super_admin') {
                 <small class="d-block text-muted" style="font-size:0.68rem"><?= fmt_date($r['end_date']) ?></small>
               </td>
               <td class="text-end text-nowrap">
-                <a href="<?= e($waLink) ?>" target="_blank" data-wa-batch="5day" class="btn btn-sm btn-whatsapp py-1 px-2" title="<?= e($waMsg) ?>">
-                  <i class="bi bi-whatsapp"></i> 5-Day Fariin
+                <a href="<?= e($waLink) ?>" target="_blank" data-wa-batch="5day" data-cid="<?= (int) $r['id'] ?>" onclick="return sendManagerWhatsApp(event, <?= (int) $r['id'] ?>, '5day', this.href)" class="btn btn-sm btn-whatsapp py-1 px-2" title="U dir WhatsApp lambarka <?= e($r['phone']) ?>: <?= e($waMsg) ?>">
+                  <i class="bi bi-whatsapp"></i> Dir WhatsApp (5-Day)
                 </a>
                 <a href="<?= url('customer_view', ['id' => $r['id']]) ?>#renew" class="btn btn-sm btn-outline-brand py-1 px-2">
                   Renew
@@ -1371,8 +1371,8 @@ if ($role === 'super_admin') {
               <td><span class="badge text-bg-light border"><?= e($er['plan']) ?></span></td>
               <td><span class="badge text-bg-danger"><?= fmt_date($er['end_date']) ?></span></td>
               <td class="text-end text-nowrap">
-                <a href="<?= e($expWaLink) ?>" target="_blank" data-wa-batch="expired" class="btn btn-sm btn-whatsapp py-1 px-2" title="<?= e($expWaMsg) ?>">
-                  <i class="bi bi-whatsapp"></i> Dir Fariinta
+                <a href="<?= e($expWaLink) ?>" target="_blank" data-wa-batch="expired" data-cid="<?= (int) $er['id'] ?>" onclick="return sendManagerWhatsApp(event, <?= (int) $er['id'] ?>, 'expired', this.href)" class="btn btn-sm btn-whatsapp py-1 px-2" title="U dir WhatsApp lambarka <?= e($er['phone']) ?>: <?= e($expWaMsg) ?>">
+                  <i class="bi bi-whatsapp"></i> Dir WhatsApp
                 </a>
                 <a href="<?= url('customer_view', ['id' => $er['id']]) ?>#renew" class="btn btn-sm btn-brand py-1 px-2">
                   Renew
