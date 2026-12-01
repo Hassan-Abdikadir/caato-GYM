@@ -63,8 +63,8 @@ page_banner(
       <input type="hidden" name="page" value="reports">
       <input type="hidden" name="run" value="1">
       <div class="col-md-3">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Report Dataset</label>
-        <select name="type" class="form-select">
+        <label for="fld_reports_66" class="form-label small fw-semibold text-muted text-uppercase">Report Dataset</label>
+        <select id="fld_reports_66" name="type" class="form-select">
           <?php foreach (Report::TYPES as $k => $l): ?>
             <option value="<?= $k ?>" <?= $f['type'] === $k ? 'selected' : '' ?>><?= e($l) ?></option>
           <?php endforeach; ?>
@@ -72,8 +72,8 @@ page_banner(
       </div>
       <?php if (Auth::isSuper()): ?>
       <div class="col-md-3">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Facility Branch</label>
-        <select name="branch" class="form-select">
+        <label for="fld_reports_75" class="form-label small fw-semibold text-muted text-uppercase">Facility Branch</label>
+        <select id="fld_reports_75" name="branch" class="form-select">
           <?= opts(branch_list(false), $f['branch'], 'id', 'name', 'All 6 Branches Combined') ?>
         </select>
       </div>
@@ -86,22 +86,22 @@ page_banner(
       </div>
       <?php endif; ?>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Date From</label>
-        <input type="date" name="date_from" value="<?= e($f['date_from']) ?>" class="form-control">
+        <label for="fld_reports_89" class="form-label small fw-semibold text-muted text-uppercase">Date From</label>
+        <input id="fld_reports_89" type="date" name="date_from" value="<?= e($f['date_from']) ?>" class="form-control">
       </div>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Date To</label>
-        <input type="date" name="date_to" value="<?= e($f['date_to']) ?>" class="form-control">
+        <label for="fld_reports_93" class="form-label small fw-semibold text-muted text-uppercase">Date To</label>
+        <input id="fld_reports_93" type="date" name="date_to" value="<?= e($f['date_to']) ?>" class="form-control">
       </div>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Plan Tier</label>
-        <select name="plan" class="form-select">
+        <label for="fld_reports_97" class="form-label small fw-semibold text-muted text-uppercase">Plan Tier</label>
+        <select id="fld_reports_97" name="plan" class="form-select">
           <?= opts($plans, $f['plan'], 'id', 'name', 'Any Plan') ?>
         </select>
       </div>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Payment Status</label>
-        <select name="pstatus" class="form-select">
+        <label for="fld_reports_103" class="form-label small fw-semibold text-muted text-uppercase">Payment Status</label>
+        <select id="fld_reports_103" name="pstatus" class="form-select">
           <option value="">Any Status</option>
           <?php foreach (['paid', 'partial', 'unpaid'] as $s): ?>
             <option value="<?= $s ?>" <?= $f['pstatus'] === $s ? 'selected' : '' ?>><?= ucfirst($s) ?></option>

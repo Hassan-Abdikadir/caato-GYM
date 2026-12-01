@@ -183,15 +183,15 @@ foreach ($rows as $idx => $r):
       <input type="hidden" name="id" id="cid">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-calendar2-week-fill text-brand me-2 fs-5"></i> Schedule Group Workout Class</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-8">
-          <label class="form-label small fw-semibold">Class Title *</label>
+          <label for="ctitle" class="form-label small fw-semibold">Class Title *</label>
           <input name="title" id="ctitle" class="form-control" required placeholder="e.g. Evening Fat-Burn HIIT">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Discipline</label>
+          <label for="ccat" class="form-label small fw-semibold">Discipline</label>
           <select name="category" id="ccat" class="form-select">
             <option>HIIT &amp; Cardio</option>
             <option>Boxing &amp; Combat</option>
@@ -201,35 +201,35 @@ foreach ($rows as $idx => $r):
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Facility Branch *</label>
+          <label for="cbr" class="form-label small fw-semibold">Facility Branch *</label>
           <select name="branch_id" id="cbr" class="form-select" required>
             <?= opts($branches, '', 'id', 'name') ?>
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Lead Coach / Trainer</label>
+          <label for="ctr" class="form-label small fw-semibold">Lead Coach / Trainer</label>
           <select name="trainer_id" id="ctr" class="form-select">
             <?= opts($trainers, '', 'id', 'full_name', '— Any Floor Coach —') ?>
           </select>
         </div>
         <div class="col-8">
-          <label class="form-label small fw-semibold">Days of Week *</label>
+          <label for="cdays" class="form-label small fw-semibold">Days of Week *</label>
           <input name="day_of_week" id="cdays" class="form-control" required placeholder="e.g. Mon, Wed, Fri or Daily">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Studio / Zone</label>
+          <label for="croom" class="form-label small fw-semibold">Studio / Zone</label>
           <input name="room" id="croom" class="form-control" placeholder="Main Studio">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Start Time *</label>
+          <label for="cstart" class="form-label small fw-semibold">Start Time *</label>
           <input type="time" name="start_time" id="cstart" class="form-control" required value="17:00">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">End Time *</label>
+          <label for="cend" class="form-label small fw-semibold">End Time *</label>
           <input type="time" name="end_time" id="cend" class="form-control" required value="18:00">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Capacity</label>
+          <label for="ccap" class="form-label small fw-semibold">Capacity</label>
           <input type="number" name="capacity" id="ccap" min="1" value="25" class="form-control">
         </div>
       </div>

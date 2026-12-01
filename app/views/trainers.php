@@ -170,25 +170,25 @@ foreach ($rows as $idx => $r):
       <input type="hidden" name="id" id="tid">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-trophy-fill text-warning me-2 fs-5"></i> Trainer Profile</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-12">
-          <label class="form-label small fw-semibold">Trainer Full Name *</label>
+          <label for="tn" class="form-label small fw-semibold">Trainer Full Name *</label>
           <input name="full_name" id="tn" class="form-control" required placeholder="Full name">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Phone Number *</label>
+          <label for="tp" class="form-label small fw-semibold">Phone Number *</label>
           <input name="phone" id="tp" class="form-control" required placeholder="Phone">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Assigned Branch Facility *</label>
+          <label for="tb" class="form-label small fw-semibold">Assigned Branch Facility *</label>
           <select name="branch_id" id="tb" class="form-select" required>
             <?= opts($branches, '', 'id', 'name') ?>
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Specialization &amp; Expertise</label>
+          <label for="ts" class="form-label small fw-semibold">Specialization &amp; Expertise</label>
           <input name="specialization" id="ts" class="form-control" placeholder="e.g. Bodybuilding, HIIT, Cardio, Nutrition, Boxing…">
         </div>
       </div>

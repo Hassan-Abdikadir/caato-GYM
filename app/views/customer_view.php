@@ -131,7 +131,7 @@ page_banner(
       <i class="bi bi-person-vcard-fill panel-watermark"></i>
       <div class="card-body p-4 position-relative" style="z-index:2">
         <div class="d-flex gap-3 align-items-center">
-          <img class="avatar-lg" src="<?= photo_url($c['profile_picture']) ?>" alt="">
+          <img class="avatar-lg" src="<?= photo_url($c['profile_picture']) ?>" alt="<?= e($c['full_name']) ?>" width="84" height="84">
           <div class="overflow-hidden">
             <h3 class="mb-0 fw-bold"><?= e($c['full_name']) ?></h3>
             <div class="text-muted small font-monospace"><i class="bi bi-upc-scan me-1"></i><?= e($c['customer_code']) ?> · <?= (int) ($c['total_visits'] ?? 0) ?> Total Visits</div>
@@ -465,40 +465,40 @@ page_banner(
       <input type="hidden" name="action" value="add_metric">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-heart-pulse-fill text-danger me-2 fs-5"></i> Log Body Measurement &amp; BMI</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-6">
-          <label class="form-label small fw-semibold">Weight (kg) *</label>
-          <input type="number" step="0.1" min="20" max="350" name="weight_kg" class="form-control" required placeholder="e.g. 76.5" value="<?= e($latestMetric['weight_kg'] ?? '') ?>">
+          <label for="fld_customer_view_472" class="form-label small fw-semibold">Weight (kg) *</label>
+          <input id="fld_customer_view_472" type="number" step="0.1" min="20" max="350" name="weight_kg" class="form-control" required placeholder="e.g. 76.5" value="<?= e($latestMetric['weight_kg'] ?? '') ?>">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Height (cm)</label>
-          <input type="number" step="0.5" min="80" max="250" name="height_cm" class="form-control" placeholder="e.g. 175" value="<?= e($latestMetric['height_cm'] ?? '') ?>">
+          <label for="fld_customer_view_476" class="form-label small fw-semibold">Height (cm)</label>
+          <input id="fld_customer_view_476" type="number" step="0.5" min="80" max="250" name="height_cm" class="form-control" placeholder="e.g. 175" value="<?= e($latestMetric['height_cm'] ?? '') ?>">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Body Fat (%)</label>
-          <input type="number" step="0.1" min="2" max="70" name="body_fat_pct" class="form-control" placeholder="e.g. 16.5">
+          <label for="fld_customer_view_480" class="form-label small fw-semibold">Body Fat (%)</label>
+          <input id="fld_customer_view_480" type="number" step="0.1" min="2" max="70" name="body_fat_pct" class="form-control" placeholder="e.g. 16.5">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Muscle Mass (kg)</label>
-          <input type="number" step="0.1" min="10" max="150" name="muscle_mass_kg" class="form-control" placeholder="e.g. 38.0">
+          <label for="fld_customer_view_484" class="form-label small fw-semibold">Muscle Mass (kg)</label>
+          <input id="fld_customer_view_484" type="number" step="0.1" min="10" max="150" name="muscle_mass_kg" class="form-control" placeholder="e.g. 38.0">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Waist (cm)</label>
-          <input type="number" step="0.5" name="waist_cm" class="form-control" placeholder="e.g. 84">
+          <label for="fld_customer_view_488" class="form-label small fw-semibold">Waist (cm)</label>
+          <input id="fld_customer_view_488" type="number" step="0.5" name="waist_cm" class="form-control" placeholder="e.g. 84">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Chest (cm)</label>
-          <input type="number" step="0.5" name="chest_cm" class="form-control" placeholder="e.g. 102">
+          <label for="fld_customer_view_492" class="form-label small fw-semibold">Chest (cm)</label>
+          <input id="fld_customer_view_492" type="number" step="0.5" name="chest_cm" class="form-control" placeholder="e.g. 102">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Measurement Date</label>
-          <input type="date" name="recorded_date" value="<?= date('Y-m-d') ?>" class="form-control">
+          <label for="fld_customer_view_496" class="form-label small fw-semibold">Measurement Date</label>
+          <input id="fld_customer_view_496" type="date" name="recorded_date" value="<?= date('Y-m-d') ?>" class="form-control">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Coach Notes</label>
-          <input name="notes" class="form-control" placeholder="Optional assessment note">
+          <label for="fld_customer_view_500" class="form-label small fw-semibold">Coach Notes</label>
+          <input id="fld_customer_view_500" name="notes" class="form-control" placeholder="Optional assessment note">
         </div>
       </div>
       <div class="modal-footer">
@@ -516,12 +516,12 @@ page_banner(
       <input type="hidden" name="action" value="update_coaching">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-trophy-fill text-warning me-2 fs-5"></i> Athlete Coaching &amp; Fitness Goal</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-12">
-          <label class="form-label small fw-semibold">Primary Fitness Objective *</label>
-          <select name="fitness_goal" class="form-select">
+          <label for="fld_customer_view_523" class="form-label small fw-semibold">Primary Fitness Objective *</label>
+          <select id="fld_customer_view_523" name="fitness_goal" class="form-select">
             <?php
             $goalsList = ['General Fitness', 'Weight Loss & Fat Burn', 'Muscle Gain & Hypertrophy', 'Strength & Powerlifting', 'Boxing & Combat Conditioning', 'Cardio & Endurance', 'Rehab & Mobility'];
             $curGoal = $c['fitness_goal'] ?? 'General Fitness';
@@ -531,8 +531,8 @@ page_banner(
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Assigned Personal Coach / Trainer</label>
-          <select name="assigned_trainer_id" class="form-select">
+          <label for="fld_customer_view_534" class="form-label small fw-semibold">Assigned Personal Coach / Trainer</label>
+          <select id="fld_customer_view_534" name="assigned_trainer_id" class="form-select">
             <option value="">— Self-Guided / Floor Coach —</option>
             <?php foreach (($trainers ?? []) as $tr): ?>
               <option value="<?= $tr['id'] ?>" <?= (int) ($c['assigned_trainer_id'] ?? 0) === (int) $tr['id'] ? 'selected' : '' ?>>
@@ -542,8 +542,8 @@ page_banner(
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Medical, Injury or Coaching Notes</label>
-          <textarea name="medical_notes" class="form-control" rows="3" placeholder="Any knee/back precautions, dietary notes or training plan..."><?= e($c['medical_notes'] ?? '') ?></textarea>
+          <label for="fld_customer_view_545" class="form-label small fw-semibold">Medical, Injury or Coaching Notes</label>
+          <textarea id="fld_customer_view_545" name="medical_notes" class="form-control" rows="3" placeholder="Any knee/back precautions, dietary notes or training plan..."><?= e($c['medical_notes'] ?? '') ?></textarea>
         </div>
       </div>
       <div class="modal-footer">
@@ -560,7 +560,7 @@ page_banner(
     <form class="modal-content shadow-lg" onsubmit="enrollFp(event)">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-fingerprint text-success me-2 fs-5"></i> Biometric Door Token Enrollment</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body text-center">
         <div class="fp-scanner-pod mx-auto mb-3"><i class="bi bi-fingerprint"></i></div>
@@ -589,17 +589,17 @@ page_banner(
       <input type="hidden" name="customer_id" value="<?= $c['id'] ?>">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-award-fill text-brand me-2 fs-5"></i> Sell / Renew Membership</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <?php if (Auth::isSuper()): ?>
-          <label class="form-label small fw-semibold">Branch Facility *</label>
-          <select name="branch_id" class="form-select mb-2" required>
+          <label for="fld_customer_view_596" class="form-label small fw-semibold">Branch Facility *</label>
+          <select id="fld_customer_view_596" name="branch_id" class="form-select mb-2" required>
             <?= opts(branch_list(), '', 'id', 'name', 'Select branch facility…') ?>
           </select>
         <?php endif; ?>
 
-        <label class="form-label small fw-semibold">Membership Plan *</label>
+        <label for="rPlan" class="form-label small fw-semibold">Membership Plan *</label>
         <select name="plan_id" id="rPlan" class="form-select mb-2" required>
           <option value="" data-price="">Select a plan…</option>
           <?php foreach ($plans as $p): ?>
@@ -607,11 +607,11 @@ page_banner(
           <?php endforeach; ?>
         </select>
 
-        <label class="form-label small fw-semibold">Start Date <small class="text-muted">(leave blank to start immediately after current expires)</small></label>
-        <input type="date" name="start_date" min="<?= date('Y-m-d') ?>" class="form-control mb-3">
+        <label for="fld_customer_view_610" class="form-label small fw-semibold">Start Date <small class="text-muted">(leave blank to start immediately after current expires)</small></label>
+        <input id="fld_customer_view_610" type="date" name="start_date" min="<?= date('Y-m-d') ?>" class="form-control mb-3">
 
         <hr class="my-3 opacity-25">
-        <label class="form-label small fw-semibold">Payment Amount Received Now</label>
+        <label for="rAmt" class="form-label small fw-semibold">Payment Amount Received Now</label>
         <div class="input-group mb-2">
           <input type="number" step="0.01" min="0" name="amount" id="rAmt" class="form-control" placeholder="0.00">
           <button type="button" class="btn btn-outline-brand" onclick="rAmt.value=rPlan.selectedOptions[0].dataset.price||''">Full Price</button>
@@ -645,13 +645,13 @@ page_banner(
       <input type="hidden" name="membership_id" value="<?= $c['ms_id'] ?>">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-calendar-plus text-brand me-2 fs-5"></i> Extend Membership Validity</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <label class="form-label small fw-semibold">Number of Extra Days to Add (1–365)</label>
+        <label for="fld_customer_view_651" class="form-label small fw-semibold">Number of Extra Days to Add (1–365)</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
-          <input type="number" name="days" min="1" max="365" value="7" class="form-control" required>
+          <input id="fld_customer_view_651" type="number" name="days" min="1" max="365" value="7" class="form-control" required>
         </div>
       </div>
       <div class="modal-footer">
@@ -670,6 +670,7 @@ page_banner(
   $mLabels = array_map(fn($x) => date('d M', strtotime($x['recorded_date'])), $chartMetrics);
   $mWeights = array_map(fn($x) => (float) $x['weight_kg'], $chartMetrics);
 ?>
+document.addEventListener('DOMContentLoaded', () => {
 new Chart(document.getElementById('cBodyWeight'), {
   type: 'line',
   data: {
@@ -685,6 +686,7 @@ new Chart(document.getElementById('cBodyWeight'), {
     }]
   },
   options: {responsive: true, maintainAspectRatio: false}
+});
 });
 <?php endif; ?>
 

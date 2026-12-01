@@ -8,16 +8,19 @@ try {
 <html lang="en" data-bs-theme="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sign in to CAATO FITNESS GYM OS v4.0 — multi-branch gym command center for biometric &amp; QR gate control, memberships, EVC Plus / Salaam Bank / E-Dahab payments, and POS.">
 <title>Sign in · CAATO FITNESS GYM OS v4.0</title>
 <link rel="icon" href="<?= asset('img/favicon.png') ?>">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('caato-theme') || 'dark');</script>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="<?= asset('css/app.css') ?>" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+<style><?php readfile(ROOT . '/assets/css/login.min.css'); ?></style>
 </head>
 <body class="login-body">
-<div class="login-wrap">
+<main class="login-wrap">
   <!-- LEFT CINEMATIC SHOWCASE -->
   <section class="login-art">
     <!-- Animated Floating Plasma Orbs & Cyber Grid -->
@@ -46,7 +49,7 @@ try {
         <div class="login-logo-ring login-logo-ring-outer"></div>
         <div class="login-logo-ring login-logo-ring-inner"></div>
         <div class="logo-tile-hero">
-          <img src="<?= asset('img/logo.png') ?>" alt="CAATO FITNESS GYM">
+          <img src="<?= asset('img/logo.webp') ?>" alt="CAATO FITNESS GYM" width="92" height="98" fetchpriority="high">
         </div>
         <!-- Floating 3D Glass Telemetry Badges around Logo -->
         <div class="login-float-badge login-float-left">
@@ -122,7 +125,7 @@ try {
       <div class="d-flex align-items-center gap-2">
         <span class="badge badge-futuristic"><i class="bi bi-cpu-fill"></i> CAATO OS v4.0</span>
       </div>
-      <button type="button" class="theme-switch-pill" id="loginThemeBtn" title="Switch Cyber Dark / Neo Light Theme">
+      <button type="button" class="theme-switch-pill" id="loginThemeBtn" aria-label="Toggle color theme" title="Switch Cyber Dark / Neo Light Theme">
         <span class="theme-switch-track">
           <i class="bi bi-sun-fill theme-ico-sun"></i>
           <i class="bi bi-moon-stars-fill theme-ico-moon"></i>
@@ -140,7 +143,7 @@ try {
 
         <!-- Mobile Logo -->
         <div class="text-center d-lg-none mb-3">
-          <img src="<?= asset('img/logo.png') ?>" alt="CAATO GYM" height="64" class="p-2 bg-white rounded-4 shadow">
+          <img src="<?= asset('img/logo.webp') ?>" alt="CAATO GYM" width="60" height="64" class="p-2 bg-white rounded-4 shadow" fetchpriority="high">
         </div>
 
         <!-- Portal Header -->
@@ -174,26 +177,26 @@ try {
 
         <!-- Username Input -->
         <div class="mb-3">
-          <label class="form-label small fw-bold text-uppercase text-muted d-flex justify-content-between" style="font-size:0.71rem;letter-spacing:0.07em">
-            <span><i class="bi bi-person-badge me-1 text-brand"></i> Staff Username</span>
+          <label for="loginUser" class="form-label small fw-bold text-uppercase text-muted d-flex justify-content-between" style="font-size:0.71rem;letter-spacing:0.07em">
+            <span><i class="bi bi-person-badge me-1 text-brand" aria-hidden="true"></i> Staff Username</span>
             <span id="selectedRoleTag" class="text-brand fw-bold"></span>
           </label>
           <div class="input-group login-input-group">
-            <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+            <span class="input-group-text"><i class="bi bi-person-fill" aria-hidden="true"></i></span>
             <input name="username" id="loginUser" class="form-control" required autofocus placeholder="Enter your staff username" value="<?= e($_POST['username'] ?? '') ?>">
           </div>
         </div>
 
         <!-- Password Input -->
         <div class="mb-4">
-          <label class="form-label small fw-bold text-uppercase text-muted" style="font-size:0.71rem;letter-spacing:0.07em">
-            <i class="bi bi-key me-1 text-brand"></i> Security Password
+          <label for="loginPw" class="form-label small fw-bold text-uppercase text-muted" style="font-size:0.71rem;letter-spacing:0.07em">
+            <i class="bi bi-key me-1 text-brand" aria-hidden="true"></i> Security Password
           </label>
           <div class="input-group login-input-group">
-            <span class="input-group-text"><i class="bi bi-shield-Keyhole"></i><i class="bi bi-lock-fill"></i></span>
+            <span class="input-group-text"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
             <input type="password" name="password" id="loginPw" class="form-control" required placeholder="Enter your security password">
-            <button type="button" class="btn btn-outline-secondary px-3" id="togglePwBtn" title="Show / Hide Password" onclick="const p=document.getElementById('loginPw');p.type=p.type==='password'?'text':'password';this.innerHTML=p.type==='password'?'<i class=\'bi bi-eye\'></i>':'<i class=\'bi bi-eye-slash text-brand\'></i>'">
-              <i class="bi bi-eye"></i>
+            <button type="button" class="btn btn-outline-secondary px-3" id="togglePwBtn" aria-label="Show or hide password" title="Show / Hide Password" onclick="const p=document.getElementById('loginPw');p.type=p.type==='password'?'text':'password';this.innerHTML=p.type==='password'?'<i class=\'bi bi-eye\' aria-hidden=\'true\'></i>':'<i class=\'bi bi-eye-slash text-brand\' aria-hidden=\'true\'></i>'">
+              <i class="bi bi-eye" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -260,7 +263,7 @@ try {
       </form>
     </div>
   </section>
-</div>
+</main>
 
 <script>
 // 1. Theme Switcher

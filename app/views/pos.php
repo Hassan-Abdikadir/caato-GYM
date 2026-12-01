@@ -213,7 +213,7 @@ page_banner(
       <input type="hidden" name="product_id" id="spId">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-cart-check-fill text-brand me-2 fs-5"></i> Instant POS Checkout</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="p-3 rounded-3 bg-body-tertiary border mb-3 d-flex justify-content-between align-items-center">
@@ -228,27 +228,27 @@ page_banner(
         </div>
 
         <?php if (Auth::isSuper()): ?>
-          <label class="form-label small fw-semibold">Facility Branch *</label>
-          <select name="branch_id" class="form-select mb-2" required>
+          <label for="fld_pos_231" class="form-label small fw-semibold">Facility Branch *</label>
+          <select id="fld_pos_231" name="branch_id" class="form-select mb-2" required>
             <?= opts($branches, '', 'id', 'name') ?>
           </select>
         <?php endif; ?>
 
         <div class="row g-2 mb-2">
           <div class="col-5">
-            <label class="form-label small fw-semibold">Quantity *</label>
+            <label for="spQty" class="form-label small fw-semibold">Quantity *</label>
             <input type="number" name="qty" id="spQty" min="1" value="1" class="form-control" required oninput="calcPosTotal()">
           </div>
           <div class="col-7">
-            <label class="form-label small fw-semibold">Payment Channel *</label>
-            <select name="method_id" class="form-select" required>
+            <label for="fld_pos_243" class="form-label small fw-semibold">Payment Channel *</label>
+            <select id="fld_pos_243" name="method_id" class="form-select" required>
               <?= opts($methods, '', 'id', 'name') ?>
             </select>
           </div>
         </div>
 
-        <label class="form-label small fw-semibold">Transaction Reference (EVC Plus / Salaam Bank / E-Dahab) *</label>
-        <input name="reference" class="form-control" required placeholder="Enter transaction ref or mobile number">
+        <label for="fld_pos_250" class="form-label small fw-semibold">Transaction Reference (EVC Plus / Salaam Bank / E-Dahab) *</label>
+        <input id="fld_pos_250" name="reference" class="form-control" required placeholder="Enter transaction ref or mobile number">
       </div>
       <div class="modal-footer">
         <button class="btn btn-brand w-100 py-2"><i class="bi bi-check2-circle"></i> Complete POS Sale</button>
@@ -267,15 +267,15 @@ page_banner(
       <input type="hidden" name="id" id="ppId">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-box-seam-fill text-brand me-2 fs-5"></i> POS Product &amp; Stock</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-12">
-          <label class="form-label small fw-semibold">Product Name *</label>
+          <label for="ppName" class="form-label small fw-semibold">Product Name *</label>
           <input name="name" id="ppName" class="form-control" required placeholder="e.g. Whey Protein Shake (1 Scoop)">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Category</label>
+          <label for="ppCat" class="form-label small fw-semibold">Category</label>
           <select name="category" id="ppCat" class="form-select">
             <option>Supplements</option>
             <option>Beverages</option>
@@ -284,15 +284,15 @@ page_banner(
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Unit Price *</label>
+          <label for="ppPrice" class="form-label small fw-semibold">Unit Price *</label>
           <input type="number" step="0.01" min="0.1" name="price" id="ppPrice" class="form-control" required>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Available Stock Qty *</label>
+          <label for="ppStock" class="form-label small fw-semibold">Available Stock Qty *</label>
           <input type="number" min="0" name="stock_qty" id="ppStock" class="form-control" required>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Status</label>
+          <label for="ppStatus" class="form-label small fw-semibold">Status</label>
           <select name="status" id="ppStatus" class="form-select">
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>

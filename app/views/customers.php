@@ -160,7 +160,7 @@ page_banner(
       <tbody>
       <?php foreach ($rows as $r): ?>
         <tr>
-          <td class="ps-4"><img class="avatar" src="<?= photo_url($r['profile_picture']) ?>" alt=""></td>
+          <td class="ps-4"><img width="38" height="38" class="avatar" src="<?= photo_url($r['profile_picture']) ?>" alt=""></td>
           <td>
             <a class="branch-node-title d-block text-decoration-none" href="<?= url('customer_view', ['id' => $r['id']]) ?>"><?= e($r['full_name']) ?></a>
             <small class="text-muted font-monospace">

@@ -86,10 +86,10 @@ $roleBanners = [
         <?php if (Auth::canManageBranches()): ?>
         <form method="get" class="mb-3">
           <input type="hidden" name="page" value="dashboard">
-          <label class="form-label text-white-50 small fw-bold text-uppercase mb-1" style="font-size:0.68rem;letter-spacing:0.08em">
+          <label for="fld_dashboard_89" class="form-label text-white-50 small fw-bold text-uppercase mb-1" style="font-size:0.68rem;letter-spacing:0.08em">
             <i class="bi bi-diagram-3-fill text-brand me-1"></i> Active Facility Scope Filter
           </label>
-          <select name="branch" class="form-select form-select-sm bg-dark text-white border-secondary fw-semibold" onchange="this.form.submit()">
+          <select id="fld_dashboard_89" name="branch" class="form-select form-select-sm bg-dark text-white border-secondary fw-semibold" onchange="this.form.submit()">
             <?= opts(branch_list(false), $B, 'id', 'name', '🌐 All Branches (Unified Network)') ?>
           </select>
         </form>
@@ -723,7 +723,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($ta['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <img width="36" height="36" alt="" src="<?= photo_url($ta['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-bold" href="<?= url('customer_view', ['id' => $ta['id']]) ?>"><?= e($ta['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($ta['customer_code']) ?></small>
@@ -791,7 +791,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($rm['profile_picture']) ?>" class="avatar" style="width:34px;height:34px">
+                  <img width="34" height="34" alt="" src="<?= photo_url($rm['profile_picture']) ?>" class="avatar" style="width:34px;height:34px">
                   <div>
                     <a class="fw-bold" href="<?= url('customer_view', ['id' => $rm['cid']]) ?>"><?= e($rm['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($rm['customer_code']) ?></small>
@@ -858,7 +858,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($dp['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <img width="36" height="36" alt="" src="<?= photo_url($dp['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-bold" href="<?= url('customer_view', ['id' => $dp['cid']]) ?>"><?= e($dp['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($dp['customer_code']) ?></small>
@@ -915,7 +915,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($dm['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <img width="36" height="36" alt="" src="<?= photo_url($dm['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-bold" href="<?= url('customer_view', ['id' => $dm['id']]) ?>"><?= e($dm['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($dm['customer_code']) ?></small>
@@ -1299,7 +1299,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <img width="36" height="36" alt="" src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-semibold" href="<?= url('customer_view', ['id' => $r['id']]) ?>"><?= e($r['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($r['customer_code']) ?> · <?= e($r['phone']) ?></small>
@@ -1361,7 +1361,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($er['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <img width="36" height="36" alt="" src="<?= photo_url($er['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-semibold" href="<?= url('customer_view', ['id' => $er['id']]) ?>"><?= e($er['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($er['customer_code']) ?> · <?= e($er['phone']) ?></small>
@@ -1413,7 +1413,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <img width="36" height="36" alt="" src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-semibold" href="<?= url('customer_view', ['id' => $r['id']]) ?>"><?= e($r['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($r['customer_code']) ?></small>
@@ -1466,7 +1466,7 @@ if ($role === 'super_admin') {
             <tr>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <img src="<?= photo_url($dp['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
+                  <img width="36" height="36" alt="" src="<?= photo_url($dp['profile_picture']) ?>" class="avatar" style="width:36px;height:36px">
                   <div>
                     <a class="fw-semibold" href="<?= url('customer_view', ['id' => $dp['cid']]) ?>"><?= e($dp['full_name']) ?></a>
                     <small class="text-muted d-block font-monospace"><?= e($dp['customer_code']) ?></small>
@@ -1496,6 +1496,7 @@ if ($role === 'super_admin') {
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', () => {
 const D = <?= json_encode($charts) ?>, C = window.chartColors;
 const mk = (id, type, labels, sets, opts = {}) => {
   const el = document.getElementById(id);
@@ -1542,4 +1543,5 @@ mk('cBranch', 'bar', D.branches.labels, [
   }
 });
 mk('cBranchRev', 'bar', D.branches.labels, [{label: 'Total Revenue', data: D.branches.total, backgroundColor: C[3], borderRadius: 8}]);
+});
 </script>

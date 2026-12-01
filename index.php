@@ -2,7 +2,12 @@
 require __DIR__ . '/app/core/bootstrap.php';
 Auth::boot();
 
-$page = preg_replace('/[^a-z_]/', '', (string) ($_GET['page'] ?? 'dashboard'));
+$rawPage = $_GET['page'] ?? null;
+if ($rawPage === null && !Auth::check()) {
+    $page = 'login';
+} else {
+    $page = preg_replace('/[^a-z_]/', '', (string) ($rawPage ?? 'dashboard'));
+}
 define('PAGE', $page);
 if ($page !== 'login') {
     if (!Auth::check()) redirect('login');

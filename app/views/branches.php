@@ -181,27 +181,27 @@ foreach ($stats as $idx => $s):
       <input type="hidden" name="id" id="bid">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-building text-brand me-2 fs-5"></i> Facility Node Configuration</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-4">
-          <label class="form-label small fw-semibold">Branch Code *</label>
+          <label for="bcode" class="form-label small fw-semibold">Branch Code *</label>
           <input name="code" id="bcode" class="form-control font-monospace" required maxlength="20" placeholder="e.g. B6">
         </div>
         <div class="col-8">
-          <label class="form-label small fw-semibold">Branch Name *</label>
+          <label for="bname" class="form-label small fw-semibold">Branch Name *</label>
           <input name="name" id="bname" class="form-control" required placeholder="CAATO FITNESS GYM – Branch">
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Physical Address</label>
+          <label for="baddr" class="form-label small fw-semibold">Physical Address</label>
           <input name="address" id="baddr" class="form-control" placeholder="Street, district or landmarks">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Branch Contact Phone</label>
+          <label for="bphone" class="form-label small fw-semibold">Branch Contact Phone</label>
           <input name="phone" id="bphone" class="form-control" placeholder="+252 ...">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Branch Email</label>
+          <label for="bemail" class="form-label small fw-semibold">Branch Email</label>
           <input name="email" id="bemail" class="form-control" placeholder="branch@caatogym.com">
         </div>
         <div class="col-12 small text-muted">

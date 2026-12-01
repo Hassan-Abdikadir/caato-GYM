@@ -81,7 +81,7 @@ foreach ($stats as $idx => $s):
     <div class="tab-content">
       <!-- TAB 1: Instant Member Search & USB Barcode/QR Reader -->
       <div class="tab-pane fade show active" id="tabSearch">
-        <label class="form-label fw-bold text-uppercase small text-muted" style="letter-spacing:0.06em">
+        <label for="q" class="form-label fw-bold text-uppercase small text-muted" style="letter-spacing:0.06em">
           <i class="bi bi-qr-code-scan me-1 text-brand"></i> Scan Member QR Card or Type Name, Phone, Member ID (CF-...) or Fingerprint Token
         </label>
         <div class="input-group input-group-lg shadow-sm">
@@ -89,7 +89,7 @@ foreach ($stats as $idx => $s):
             <i class="bi bi-search text-brand fs-4"></i>
           </span>
           <input id="q" class="form-control border-start-0 ps-1 fs-5" autocomplete="off" autofocus placeholder="Scan card or type member name / phone / CF-000001…" value="<?= e($initialQ) ?>">
-          <button class="btn btn-outline-secondary" type="button" onclick="qEl.value='';box.innerHTML='';qEl.focus()"><i class="bi bi-x-lg"></i></button>
+          <button class="btn btn-outline-secondary" type="button" aria-label="Clear search" onclick="qEl.value='';box.innerHTML='';qEl.focus()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
         <div id="results" class="row g-3 mt-2"></div>
       </div>
@@ -228,7 +228,7 @@ foreach ($stats as $idx => $s):
           <td class="ps-4"><span class="badge text-bg-secondary"><i class="bi bi-clock"></i> <?= fmt_dt($r['check_in_at']) ?></span></td>
           <td>
             <div class="d-flex align-items-center gap-2">
-              <img src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:40px;height:40px">
+              <img width="40" height="40" alt="" src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:40px;height:40px">
               <div>
                 <a class="fw-bold text-ink" href="<?= url('customer_view', ['id' => $r['cid']]) ?>"><?= e($r['full_name']) ?></a>
                 <small class="text-muted d-block font-monospace"><?= e($r['customer_code']) ?><?= $r['fingerprint_id'] ? ' · <i class="bi bi-fingerprint text-success"></i> ' . e($r['fingerprint_id']) : '' ?></small>
@@ -301,7 +301,7 @@ function card(r) {
   return `<div class="col-lg-6"><div class="card result-card shadow-sm h-100"><div class="card-body p-3">
    <div class="d-flex gap-3 align-items-center">
      <div style="position:relative">
-       <img class="avatar-lg" src="${esc(r.photo)}" style="width:96px;height:96px;border:3px solid ${r.allowed ? '#10b981' : '#f43f5e'}">
+       <img width="96" height="96" alt="" class="avatar-lg" src="${esc(r.photo)}" style="width:96px;height:96px;border:3px solid ${r.allowed ? '#10b981' : '#f43f5e'}">
      </div>
      <div class="flex-grow-1 overflow-hidden">
        <div class="d-flex align-items-center justify-content-between">
@@ -387,7 +387,7 @@ async function triggerBiometricDoor(e) {
   const c = j.customer;
   hud.innerHTML = `
     <div class="d-flex flex-column flex-md-row align-items-center gap-3 text-start">
-      ${c ? `<img src="${esc(c.photo)}" class="avatar-lg" style="width:92px;height:92px;border-color:${j.ok ? '#10b981' : '#f43f5e'}">` : `<div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger"><i class="bi bi-shield-x fs-1"></i></div>`}
+      ${c ? `<img width="92" height="92" alt="" src="${esc(c.photo)}" class="avatar-lg" style="width:92px;height:92px;border-color:${j.ok ? '#10b981' : '#f43f5e'}">` : `<div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger"><i class="bi bi-shield-x fs-1"></i></div>`}
       <div class="flex-grow-1">
         <div class="d-flex align-items-center gap-2 mb-1">
           <span class="badge text-bg-${j.ok ? 'success' : 'danger'} fs-6"><i class="bi bi-${j.ok ? 'unlock-fill' : 'lock-fill'}"></i> ${j.ok ? 'ALBAABKA WAA LA FURAY' : 'ALBAABKA WAA XIRAN YAHAY'}</span>

@@ -81,7 +81,7 @@ $mode = req('mode', 'standard');
 <div class="rc">
   <div style="background:linear-gradient(135deg, #160803 0%, #2b0d05 100%);border-bottom:4px solid #ff5722;color:#fff;padding:18px 24px;display:flex;gap:14px;align-items:center;justify-content:space-between">
     <div class="d-flex gap-3 align-items-center">
-      <img src="<?= asset('img/logo.png') ?>" height="56" style="background:#fff;border-radius:10px;padding:3px" alt="">
+      <img src="<?= asset('img/logo.webp') ?>" height="56" style="background:#fff;border-radius:10px;padding:3px" alt="">
       <div>
         <div class="brand-font fs-3 fw-bold">CAATO FITNESS GYM</div>
         <small style="opacity:0.85">Universal 6-Branch Official Payment Receipt</small>

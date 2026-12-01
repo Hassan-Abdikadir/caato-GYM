@@ -162,15 +162,15 @@ foreach ($plans as $idx => $p):
       <input type="hidden" name="id" id="pid">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-tag-fill text-brand me-2 fs-5"></i> Membership Plan Tier</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-12">
-          <label class="form-label small fw-semibold">Plan Name *</label>
+          <label for="pname" class="form-label small fw-semibold">Plan Name *</label>
           <input name="name" id="pname" class="form-control" required placeholder="e.g. Monthly VIP">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Billing Frequency</label>
+          <label for="ptype" class="form-label small fw-semibold">Billing Frequency</label>
           <select name="type" id="ptype" class="form-select">
             <?php foreach (['daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'annual', 'custom'] as $t): ?>
               <option value="<?= $t ?>"><?= ucfirst($t) ?></option>
@@ -178,11 +178,11 @@ foreach ($plans as $idx => $p):
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Duration (Days) *</label>
+          <label for="pdays" class="form-label small fw-semibold">Duration (Days) *</label>
           <input type="number" name="duration_days" id="pdays" min="1" class="form-control" required placeholder="30">
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Price *</label>
+          <label for="pprice" class="form-label small fw-semibold">Price *</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-currency-dollar"></i></span>
             <input type="number" step="0.01" min="0" name="price" id="pprice" class="form-control" required placeholder="0.00">
@@ -295,7 +295,7 @@ function planForm(p){
         <tr>
           <td>
             <div class="d-flex align-items-center gap-2">
-              <img src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:38px;height:38px">
+              <img width="38" height="38" alt="" src="<?= photo_url($r['profile_picture']) ?>" class="avatar" style="width:38px;height:38px">
               <div>
                 <a class="fw-bold" href="<?= url('customer_view', ['id' => $r['customer_id']]) ?>"><?= e($r['full_name']) ?></a>
                 <small class="text-muted d-block font-monospace"><?= e($r['customer_code']) ?></small>

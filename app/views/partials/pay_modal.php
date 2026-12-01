@@ -10,7 +10,7 @@
           <span class="panel-hdr-ico emerald"><i class="bi bi-cash-coin"></i></span>
           <span>Collect &amp; Verify Payment</span>
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body position-relative" style="z-index:2">
         <div class="p-3 mb-3 rounded-3 bg-body-tertiary border">
@@ -19,8 +19,8 @@
         </div>
 
         <?php if (Auth::isSuper()): ?>
-          <label class="form-label small fw-semibold">Branch Facility Receiving Payment *</label>
-          <select name="branch_id" class="form-select mb-2" required>
+          <label for="fld_pay_modal_22" class="form-label small fw-semibold">Branch Facility Receiving Payment *</label>
+          <select id="fld_pay_modal_22" name="branch_id" class="form-select mb-2" required>
             <?= opts(branch_list(), '', 'id', 'name', 'Select branch facility…') ?>
           </select>
         <?php else: ?>
@@ -30,22 +30,22 @@
           </div>
         <?php endif; ?>
 
-        <label class="form-label small fw-semibold">Amount to Pay *</label>
+        <label for="fld_pay_modal_33" class="form-label small fw-semibold">Amount to Pay *</label>
         <div class="input-group mb-2">
           <span class="input-group-text"><i class="bi bi-currency-dollar"></i></span>
-          <input type="number" step="0.01" min="0.01" name="amount" class="form-control" required placeholder="0.00">
+          <input id="fld_pay_modal_33" type="number" step="0.01" min="0.01" name="amount" class="form-control" required placeholder="0.00">
         </div>
 
-        <label class="form-label small fw-semibold">Payment Method *</label>
-        <select name="method_id" class="form-select mb-2" required>
+        <label for="fld_pay_modal_39" class="form-label small fw-semibold">Payment Method *</label>
+        <select id="fld_pay_modal_39" name="method_id" class="form-select mb-2" required>
           <?= opts($payMethods, '', 'id', 'name', 'Select payment method…') ?>
         </select>
 
-        <label class="form-label small fw-semibold">Transaction Reference (EVC Plus / Salaam Bank / E-Dahab)</label>
-        <input name="reference" class="form-control mb-2" placeholder="e.g. TXN-99882211 — EVC / Salaam / E-Dahab">
+        <label for="fld_pay_modal_44" class="form-label small fw-semibold">Transaction Reference (EVC Plus / Salaam Bank / E-Dahab)</label>
+        <input id="fld_pay_modal_44" name="reference" class="form-control mb-2" placeholder="e.g. TXN-99882211 — EVC / Salaam / E-Dahab">
 
-        <label class="form-label small fw-semibold">Notes / Memo</label>
-        <input name="notes" class="form-control mb-3" placeholder="Optional notes">
+        <label for="fld_pay_modal_47" class="form-label small fw-semibold">Notes / Memo</label>
+        <input id="fld_pay_modal_47" name="notes" class="form-control mb-3" placeholder="Optional notes">
 
         <div class="form-check">
           <input class="form-check-input" type="checkbox" name="verified" value="1" id="verPay" required>

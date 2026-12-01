@@ -184,19 +184,19 @@ page_banner(
       <input type="hidden" name="id" id="eqId">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-tools text-brand me-2 fs-5"></i> Gym Equipment Asset</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-8">
-          <label class="form-label small fw-semibold">Equipment / Machine Name *</label>
+          <label for="eqName" class="form-label small fw-semibold">Equipment / Machine Name *</label>
           <input name="name" id="eqName" class="form-control" required placeholder="e.g. LifeFitness Commercial Treadmill T5">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Quantity *</label>
+          <label for="eqQty" class="form-label small fw-semibold">Quantity *</label>
           <input type="number" name="quantity" id="eqQty" min="1" value="1" class="form-control" required>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Category</label>
+          <label for="eqCat" class="form-label small fw-semibold">Category</label>
           <select name="category" id="eqCat" class="form-select">
             <option>Cardio Machines</option>
             <option>Strength Machines</option>
@@ -206,13 +206,13 @@ page_banner(
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Facility Branch *</label>
+          <label for="eqBr" class="form-label small fw-semibold">Facility Branch *</label>
           <select name="branch_id" id="eqBr" class="form-select" required>
             <?= opts($branches, '', 'id', 'name') ?>
           </select>
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Condition Status</label>
+          <label for="eqCond" class="form-label small fw-semibold">Condition Status</label>
           <select name="condition_status" id="eqCond" class="form-select">
             <option value="operational">Operational</option>
             <option value="maintenance">Under Maintenance</option>
@@ -220,15 +220,15 @@ page_banner(
           </select>
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Last Service Date</label>
+          <label for="eqLast" class="form-label small fw-semibold">Last Service Date</label>
           <input type="date" name="last_service_date" id="eqLast" class="form-control">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Next Service Due</label>
+          <label for="eqNext" class="form-label small fw-semibold">Next Service Due</label>
           <input type="date" name="next_service_date" id="eqNext" class="form-control">
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Maintenance / Technician Notes</label>
+          <label for="eqNotes" class="form-label small fw-semibold">Maintenance / Technician Notes</label>
           <input name="notes" id="eqNotes" class="form-control" placeholder="Serial number, belt status or service note">
         </div>
       </div>

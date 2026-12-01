@@ -29,8 +29,8 @@ page_banner(
     <?php include ROOT . '/app/views/partials/customer_fields.php'; ?>
     <?php if (Auth::can('memberships.manage')): ?>
       <div class="mt-4 col-md-4 px-0">
-        <label class="form-label small fw-semibold text-uppercase text-muted">Account Access Status</label>
-        <select name="status" class="form-select">
+        <label for="fld_customer_edit_32" class="form-label small fw-semibold text-uppercase text-muted">Account Access Status</label>
+        <select id="fld_customer_edit_32" name="status" class="form-select">
           <option value="active" <?= $c['status'] === 'active' ? 'selected' : '' ?>>Active (Standard)</option>
           <option value="blocked" <?= $c['status'] === 'blocked' ? 'selected' : '' ?>>Blocked (Refuse entry at all 6 branches)</option>
         </select>

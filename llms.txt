@@ -1,0 +1,14 @@
+# CAATO FITNESS GYM OS v4.0
+
+> Multi-branch gym management platform for CAATO FITNESS GYM across 6 elite facilities, featuring biometric & QR gate check-ins, membership management, EVC Plus / Salaam Bank / E-Dahab payments, InBody BMI analytics, and POS supplement bar operations.
+
+## Core Resources
+
+- [Sign In & Operations Portal](https://caato-gym.vercel.app/index.php?page=login): Role-based staff authentication portal for Super Admin, Branch Manager, Reception, Accountant, and Trainer consoles.
+- [Agentic Resource Discovery Manifest](https://caato-gym.vercel.app/.well-known/ard.json): Machine-readable ARD v0.91 catalog of domain capabilities and endpoints.
+
+## Platform Capabilities
+
+- **6-Branch Cloud Sync**: Unified member directory, memberships, and attendance across all six CAATO FITNESS GYM branches.
+- **Biometric & QR Gate Control**: Anti-passback daily check-in verification and optical scanner support.
+- **Payments & POS Suite**: Local mobile money telemetry (EVC Plus, Salaam Bank, E-Dahab), 80mm thermal receipts, and supplement inventory.

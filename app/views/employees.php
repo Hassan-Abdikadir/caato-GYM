@@ -213,50 +213,50 @@ page_banner(
       <input type="hidden" name="id" id="eid">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-person-badge-fill text-brand me-2 fs-5"></i> Staff Member Profile</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-md-6">
-          <label class="form-label small fw-semibold">Full Legal Name *</label>
+          <label for="efn" class="form-label small fw-semibold">Full Legal Name *</label>
           <input name="full_name" id="efn" class="form-control" required placeholder="Full name">
         </div>
         <div class="col-md-3">
-          <label class="form-label small fw-semibold">Phone Number *</label>
+          <label for="eph" class="form-label small fw-semibold">Phone Number *</label>
           <input name="phone" id="eph" class="form-control" required placeholder="Phone">
         </div>
         <div class="col-md-3">
-          <label class="form-label small fw-semibold">Email Address</label>
+          <label for="eem" class="form-label small fw-semibold">Email Address</label>
           <input name="email" id="eem" class="form-control" placeholder="Email">
         </div>
         <div class="col-md-4">
-          <label class="form-label small fw-semibold">Job Title / Position *</label>
+          <label for="epo" class="form-label small fw-semibold">Job Title / Position *</label>
           <input name="position" id="epo" class="form-control" required placeholder="e.g. Head Coach, Receptionist">
         </div>
         <div class="col-md-4">
-          <label class="form-label small fw-semibold">System Permission Role *</label>
+          <label for="ero" class="form-label small fw-semibold">System Permission Role *</label>
           <select name="role_id" id="ero" class="form-select" required>
             <?= opts($roles, '', 'id', 'label') ?>
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label small fw-semibold">Assigned Facility *</label>
+          <label for="ebr" class="form-label small fw-semibold">Assigned Facility *</label>
           <select name="branch_id" id="ebr" class="form-select" required>
             <?= opts($branches, '', 'id', 'name') ?>
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label small fw-semibold">Monthly Salary</label>
+          <label for="esa" class="form-label small fw-semibold">Monthly Salary</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-cash"></i></span>
             <input type="number" step="0.01" min="0" name="salary" id="esa" class="form-control" placeholder="0.00">
           </div>
         </div>
         <div class="col-md-4">
-          <label class="form-label small fw-semibold">Joining Date *</label>
+          <label for="ejo" class="form-label small fw-semibold">Joining Date *</label>
           <input type="date" name="joining_date" id="ejo" class="form-control" required>
         </div>
         <div class="col-md-4">
-          <label class="form-label small fw-semibold">Account Status</label>
+          <label for="est" class="form-label small fw-semibold">Account Status</label>
           <select name="status" id="est" class="form-select">
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>

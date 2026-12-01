@@ -9,29 +9,29 @@ $goals = ['General Fitness', 'Weight Loss & Fat Burn', 'Muscle Hypertrophy & Str
 ?>
 <div class="row g-3">
   <div class="col-md-6">
-    <label class="form-label small fw-semibold">Full Legal Name *</label>
+    <label for="fld_customer_fields_12" class="form-label small fw-semibold">Full Legal Name *</label>
     <div class="input-group">
       <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
-      <input name="full_name" class="form-control" required placeholder="Enter member's full name" value="<?= $g('full_name') ?>">
+      <input id="fld_customer_fields_12" name="full_name" class="form-control" required placeholder="Enter member's full name" value="<?= $g('full_name') ?>">
     </div>
   </div>
   <div class="col-md-6">
-    <label class="form-label small fw-semibold">Mobile Phone Number * <small class="text-muted">(Unique across all 6 branches)</small></label>
+    <label for="fld_customer_fields_19" class="form-label small fw-semibold">Mobile Phone Number * <small class="text-muted">(Unique across all 6 branches)</small></label>
     <div class="input-group">
       <span class="input-group-text"><i class="bi bi-telephone-fill"></i></span>
-      <input name="phone" class="form-control" required placeholder="e.g. 061 / 063 4xx xxxx" value="<?= $g('phone') ?>">
+      <input id="fld_customer_fields_19" name="phone" class="form-control" required placeholder="e.g. 061 / 063 4xx xxxx" value="<?= $g('phone') ?>">
     </div>
   </div>
   <div class="col-md-4">
-    <label class="form-label small fw-semibold">Email Address <small class="text-muted">(Welcome Mail)</small></label>
+    <label for="fld_customer_fields_26" class="form-label small fw-semibold">Email Address <small class="text-muted">(Welcome Mail)</small></label>
     <div class="input-group">
       <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-      <input type="email" name="email" class="form-control" placeholder="member@email.com" value="<?= $g('email') ?>">
+      <input id="fld_customer_fields_26" type="email" name="email" class="form-control" placeholder="member@email.com" value="<?= $g('email') ?>">
     </div>
   </div>
   <div class="col-md-4">
-    <label class="form-label small fw-semibold">Gender *</label>
-    <select name="gender" class="form-select" required>
+    <label for="fld_customer_fields_33" class="form-label small fw-semibold">Gender *</label>
+    <select id="fld_customer_fields_33" name="gender" class="form-select" required>
       <option value="">Select gender…</option>
       <?php foreach (['male', 'female'] as $x): ?>
         <option value="<?= $x ?>" <?= ($v['gender'] ?? '') === $x ? 'selected' : '' ?>><?= ucfirst($x) ?></option>
@@ -39,45 +39,45 @@ $goals = ['General Fitness', 'Weight Loss & Fat Burn', 'Muscle Hypertrophy & Str
     </select>
   </div>
   <div class="col-md-4">
-    <label class="form-label small fw-semibold">Date of Birth</label>
-    <input type="date" name="dob" max="<?= date('Y-m-d') ?>" class="form-control" value="<?= e($v['dob'] ?? $v['date_of_birth'] ?? '') ?>">
+    <label for="fld_customer_fields_42" class="form-label small fw-semibold">Date of Birth</label>
+    <input id="fld_customer_fields_42" type="date" name="dob" max="<?= date('Y-m-d') ?>" class="form-control" value="<?= e($v['dob'] ?? $v['date_of_birth'] ?? '') ?>">
   </div>
 
   <div class="col-md-6">
-    <label class="form-label small fw-semibold"><i class="bi bi-bullseye text-brand me-1"></i> Primary Fitness Goal</label>
-    <select name="fitness_goal" class="form-select">
+    <label for="fld_customer_fields_47" class="form-label small fw-semibold"><i class="bi bi-bullseye text-brand me-1"></i> Primary Fitness Goal</label>
+    <select id="fld_customer_fields_47" name="fitness_goal" class="form-select">
       <?php foreach ($goals as $gl): ?>
         <option value="<?= e($gl) ?>" <?= ($v['fitness_goal'] ?? 'General Fitness') === $gl ? 'selected' : '' ?>><?= e($gl) ?></option>
       <?php endforeach; ?>
     </select>
   </div>
   <div class="col-md-6">
-    <label class="form-label small fw-semibold"><i class="bi bi-trophy-fill text-warning me-1"></i> Assigned Personal Coach <small class="text-muted">(Optional)</small></label>
-    <select name="assigned_trainer_id" class="form-select">
+    <label for="fld_customer_fields_55" class="form-label small fw-semibold"><i class="bi bi-trophy-fill text-warning me-1"></i> Assigned Personal Coach <small class="text-muted">(Optional)</small></label>
+    <select id="fld_customer_fields_55" name="assigned_trainer_id" class="form-select">
       <?= opts($trainersList, $v['assigned_trainer_id'] ?? '', 'id', 'label', '— Self-Guided / Any Floor Trainer —') ?>
     </select>
   </div>
 
   <div class="col-md-6">
-    <label class="form-label small fw-semibold">Residential Address / District</label>
-    <input name="address" class="form-control" placeholder="Neighborhood or district" value="<?= $g('address') ?>">
+    <label for="fld_customer_fields_62" class="form-label small fw-semibold">Residential Address / District</label>
+    <input id="fld_customer_fields_62" name="address" class="form-control" placeholder="Neighborhood or district" value="<?= $g('address') ?>">
   </div>
   <div class="col-md-6">
-    <label class="form-label small fw-semibold"><i class="bi bi-heart-pulse text-danger me-1"></i> Medical / Health Notes <small class="text-muted">(Injuries, Asthma, etc.)</small></label>
-    <input name="medical_notes" class="form-control" placeholder="Optional health notes for coaches" value="<?= $g('medical_notes') ?>">
+    <label for="fld_customer_fields_66" class="form-label small fw-semibold"><i class="bi bi-heart-pulse text-danger me-1"></i> Medical / Health Notes <small class="text-muted">(Injuries, Asthma, etc.)</small></label>
+    <input id="fld_customer_fields_66" name="medical_notes" class="form-control" placeholder="Optional health notes for coaches" value="<?= $g('medical_notes') ?>">
   </div>
 
   <div class="col-md-6">
-    <label class="form-label small fw-semibold">Emergency Contact Name</label>
-    <input name="emergency_name" class="form-control" placeholder="Next of kin name" value="<?= $g('emergency_name') ?>">
+    <label for="fld_customer_fields_71" class="form-label small fw-semibold">Emergency Contact Name</label>
+    <input id="fld_customer_fields_71" name="emergency_name" class="form-control" placeholder="Next of kin name" value="<?= $g('emergency_name') ?>">
   </div>
   <div class="col-md-6">
-    <label class="form-label small fw-semibold">Emergency Contact Phone</label>
-    <input name="emergency_phone" class="form-control" placeholder="Emergency phone number" value="<?= $g('emergency_phone') ?>">
+    <label for="fld_customer_fields_75" class="form-label small fw-semibold">Emergency Contact Phone</label>
+    <input id="fld_customer_fields_75" name="emergency_phone" class="form-control" placeholder="Emergency phone number" value="<?= $g('emergency_phone') ?>">
   </div>
 
   <div class="col-12">
-    <label class="form-label small fw-semibold"><i class="bi bi-fingerprint text-brand me-1"></i> Biometric Fingerprint Door Token <small class="text-muted">(Optional door access ID)</small></label>
+    <label for="fpFieldInput" class="form-label small fw-semibold"><i class="bi bi-fingerprint text-brand me-1"></i> Biometric Fingerprint Door Token <small class="text-muted">(Optional door access ID)</small></label>
     <div class="input-group">
       <span class="input-group-text"><i class="bi bi-fingerprint text-brand"></i></span>
       <input name="fingerprint_id" id="fpFieldInput" class="form-control font-monospace" placeholder="Scan finger on USB enrollment reader or click Generate Token…" value="<?= $g('fingerprint_id') ?>">
@@ -88,7 +88,7 @@ $goals = ['General Fitness', 'Weight Loss & Fat Burn', 'Muscle Hypertrophy & Str
   </div>
 
   <div class="col-12">
-    <label class="form-label small fw-semibold">Member Profile Photo</label>
+    <label for="photoFile" class="form-label small fw-semibold">Member Profile Photo</label>
     <div class="d-flex gap-2 mb-2">
       <button type="button" id="tabFile" class="btn btn-sm btn-brand" onclick="switchTab('file')">
         <i class="bi bi-upload"></i> Upload Image File

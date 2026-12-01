@@ -105,43 +105,43 @@ page_banner(
   </div>
   <div class="card-body p-4 row g-3 position-relative" style="z-index:1">
     <div class="col-6">
-      <label class="form-label small fw-semibold">Gym / Enterprise Name</label>
-      <input name="gym_name" value="<?= e(setting('gym_name', 'CAATO FITNESS GYM')) ?>" class="form-control" required>
+      <label for="fld_settings_108" class="form-label small fw-semibold">Gym / Enterprise Name</label>
+      <input id="fld_settings_108" name="gym_name" value="<?= e(setting('gym_name', 'CAATO FITNESS GYM')) ?>" class="form-control" required>
     </div>
     <div class="col-6">
-      <label class="form-label small fw-semibold">Official WhatsApp Support Number</label>
+      <label for="fld_settings_112" class="form-label small fw-semibold">Official WhatsApp Support Number</label>
       <div class="input-group">
         <span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>
-        <input name="gym_whatsapp" value="<?= e(setting('gym_whatsapp')) ?>" class="form-control" placeholder="e.g. 252612345678">
+        <input id="fld_settings_112" name="gym_whatsapp" value="<?= e(setting('gym_whatsapp')) ?>" class="form-control" placeholder="e.g. 252612345678">
       </div>
     </div>
     <div class="col-4">
-      <label class="form-label small fw-semibold">Currency Symbol</label>
-      <input name="currency" value="<?= e(setting('currency', '$')) ?>" class="form-control" maxlength="5" required>
+      <label for="fld_settings_119" class="form-label small fw-semibold">Currency Symbol</label>
+      <input id="fld_settings_119" name="currency" value="<?= e(setting('currency', '$')) ?>" class="form-control" maxlength="5" required>
     </div>
     <div class="col-8">
-      <label class="form-label small fw-semibold">"Expiring Soon" Warning Window (Days Before Expiry)</label>
-      <input type="number" name="expiry_warning_days" min="1" max="60" value="<?= e(setting('expiry_warning_days', '5')) ?>" class="form-control" required>
+      <label for="fld_settings_123" class="form-label small fw-semibold">"Expiring Soon" Warning Window (Days Before Expiry)</label>
+      <input id="fld_settings_123" type="number" name="expiry_warning_days" min="1" max="60" value="<?= e(setting('expiry_warning_days', '5')) ?>" class="form-control" required>
     </div>
     <div class="col-6">
-      <label class="form-label small fw-semibold"><i class="bi bi-whatsapp text-success me-1"></i> WhatsApp Cloud API Instance ID <small class="text-muted">(Optional — UltraMsg)</small></label>
-      <input name="wa_instance_id" value="<?= e(setting('wa_instance_id')) ?>" class="form-control font-monospace" placeholder="e.g. instance12345">
+      <label for="fld_settings_127" class="form-label small fw-semibold"><i class="bi bi-whatsapp text-success me-1"></i> WhatsApp Cloud API Instance ID <small class="text-muted">(Optional — UltraMsg)</small></label>
+      <input id="fld_settings_127" name="wa_instance_id" value="<?= e(setting('wa_instance_id')) ?>" class="form-control font-monospace" placeholder="e.g. instance12345">
     </div>
     <div class="col-6">
-      <label class="form-label small fw-semibold"><i class="bi bi-key-fill text-warning me-1"></i> WhatsApp Cloud API Token <small class="text-muted">(Optional)</small></label>
-      <input name="wa_api_token" value="<?= e(setting('wa_api_token')) ?>" class="form-control font-monospace" placeholder="UltraMsg or Webhook Bearer token">
+      <label for="fld_settings_131" class="form-label small fw-semibold"><i class="bi bi-key-fill text-warning me-1"></i> WhatsApp Cloud API Token <small class="text-muted">(Optional)</small></label>
+      <input id="fld_settings_131" name="wa_api_token" value="<?= e(setting('wa_api_token')) ?>" class="form-control font-monospace" placeholder="UltraMsg or Webhook Bearer token">
     </div>
     <div class="col-12">
-      <label class="form-label small fw-semibold">Custom WhatsApp / SMS Webhook URL <small class="text-muted">(Optional — auto-dispatches to customer phone on 5-day &amp; expiry)</small></label>
-      <input name="auto_sms_webhook_url" value="<?= e(setting('auto_sms_webhook_url')) ?>" class="form-control" placeholder="https://api.ultramsg.com/... or custom WhatsApp gateway webhook">
+      <label for="fld_settings_135" class="form-label small fw-semibold">Custom WhatsApp / SMS Webhook URL <small class="text-muted">(Optional — auto-dispatches to customer phone on 5-day &amp; expiry)</small></label>
+      <input id="fld_settings_135" name="auto_sms_webhook_url" value="<?= e(setting('auto_sms_webhook_url')) ?>" class="form-control" placeholder="https://api.ultramsg.com/... or custom WhatsApp gateway webhook">
     </div>
     <div class="col-12">
-      <label class="form-label small fw-semibold">Head Office Phone</label>
-      <input name="gym_phone" value="<?= e(setting('gym_phone')) ?>" class="form-control">
+      <label for="fld_settings_139" class="form-label small fw-semibold">Head Office Phone</label>
+      <input id="fld_settings_139" name="gym_phone" value="<?= e(setting('gym_phone')) ?>" class="form-control">
     </div>
     <div class="col-12">
-      <label class="form-label small fw-semibold">Head Office Physical Address</label>
-      <input name="gym_address" value="<?= e(setting('gym_address')) ?>" class="form-control">
+      <label for="fld_settings_143" class="form-label small fw-semibold">Head Office Physical Address</label>
+      <input id="fld_settings_143" name="gym_address" value="<?= e(setting('gym_address')) ?>" class="form-control">
     </div>
     <div class="col-12 pt-2">
       <button class="btn btn-brand"><i class="bi bi-check-circle"></i> Save General Settings</button>
@@ -164,24 +164,24 @@ page_banner(
       </div>
       <div class="card-body p-4 row g-3 position-relative" style="z-index:1">
         <div class="col-8">
-          <label class="form-label small fw-semibold">SMTP Host</label>
-          <input name="smtp_host" value="<?= e(setting('smtp_host')) ?>" class="form-control" placeholder="e.g. smtp.gmail.com">
+          <label for="fld_settings_167" class="form-label small fw-semibold">SMTP Host</label>
+          <input id="fld_settings_167" name="smtp_host" value="<?= e(setting('smtp_host')) ?>" class="form-control" placeholder="e.g. smtp.gmail.com">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Port</label>
-          <input name="smtp_port" value="<?= e(setting('smtp_port', '587')) ?>" class="form-control" placeholder="587">
+          <label for="fld_settings_171" class="form-label small fw-semibold">Port</label>
+          <input id="fld_settings_171" name="smtp_port" value="<?= e(setting('smtp_port', '587')) ?>" class="form-control" placeholder="587">
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">Sender 'From' Address</label>
-          <input name="smtp_from" value="<?= e(setting('smtp_from')) ?>" class="form-control" placeholder="noreply@caatogym.com" type="email">
+          <label for="fld_settings_175" class="form-label small fw-semibold">Sender 'From' Address</label>
+          <input id="fld_settings_175" name="smtp_from" value="<?= e(setting('smtp_from')) ?>" class="form-control" placeholder="noreply@caatogym.com" type="email">
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">SMTP Username</label>
-          <input name="smtp_user" value="<?= e(setting('smtp_user')) ?>" class="form-control" autocomplete="off">
+          <label for="fld_settings_179" class="form-label small fw-semibold">SMTP Username</label>
+          <input id="fld_settings_179" name="smtp_user" value="<?= e(setting('smtp_user')) ?>" class="form-control" autocomplete="off">
         </div>
         <div class="col-12">
-          <label class="form-label small fw-semibold">SMTP Password <small class="text-muted">(leave blank to keep current)</small></label>
-          <input type="password" name="smtp_pass" value="" class="form-control" autocomplete="new-password">
+          <label for="fld_settings_183" class="form-label small fw-semibold">SMTP Password <small class="text-muted">(leave blank to keep current)</small></label>
+          <input id="fld_settings_183" type="password" name="smtp_pass" value="" class="form-control" autocomplete="new-password">
         </div>
         <div class="col-12 pt-2">
           <div class="alert alert-info py-2 mb-3 small d-flex align-items-center gap-2">
@@ -206,8 +206,8 @@ page_banner(
       </div>
       <div class="card-body p-4 position-relative" style="z-index:1">
         <p class="small text-muted">Send a live test email to verify that welcome messages will reach newly registered customers.</p>
-        <label class="form-label small fw-semibold">Recipient Email Address *</label>
-        <input type="email" name="test_email" class="form-control mb-3" required placeholder="yourname@gmail.com">
+        <label for="fld_settings_209" class="form-label small fw-semibold">Recipient Email Address *</label>
+        <input id="fld_settings_209" type="email" name="test_email" class="form-control mb-3" required placeholder="yourname@gmail.com">
         <button class="btn btn-outline-brand w-100"><i class="bi bi-send-fill"></i> Dispatch Test Email</button>
       </div>
     </form>
@@ -264,8 +264,8 @@ page_banner(
         <span>Add Payment Channel</span>
       </div>
       <div class="card-body p-4 position-relative" style="z-index:1">
-        <label class="form-label small fw-semibold">Payment Channel Name *</label>
-        <input name="name" class="form-control mb-3" placeholder="e.g. Premier Wallet, Zaad, Cash" required>
+        <label for="fld_settings_267" class="form-label small fw-semibold">Payment Channel Name *</label>
+        <input id="fld_settings_267" name="name" class="form-control mb-3" placeholder="e.g. Premier Wallet, Zaad, Cash" required>
         <div class="form-check mb-4">
           <input type="checkbox" name="requires_reference" value="1" class="form-check-input" id="rr" checked>
           <label for="rr" class="form-check-label small fw-semibold">Require staff to record a transaction reference</label>

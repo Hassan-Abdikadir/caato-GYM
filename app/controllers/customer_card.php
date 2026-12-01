@@ -162,7 +162,7 @@ $gymPhone = setting('gym_phone', '+252 61 / 063 CAATO GYM');
   <div class="pvc-card pvc-front">
     <div class="pvc-header">
       <div class="pvc-logo-box">
-        <img src="<?= asset('img/logo.png') ?>" alt="CAATO">
+        <img width="45" height="48" src="<?= asset('img/logo.webp') ?>" alt="CAATO">
         <div>
           <div class="pvc-title">CAATO FITNESS GYM</div>
           <div class="pvc-sub">Universal 6-Branch Access Pass</div>
@@ -174,7 +174,7 @@ $gymPhone = setting('gym_phone', '+252 61 / 063 CAATO GYM');
     </div>
 
     <div class="pvc-body">
-      <img class="pvc-photo" src="<?= photo_url($c['profile_picture']) ?>" alt="">
+      <img width="94" height="106" class="pvc-photo" src="<?= photo_url($c['profile_picture']) ?>" alt="">
       <div class="pvc-info">
         <div class="pvc-name"><?= e($c['full_name']) ?></div>
         <div class="text-warning font-monospace fw-bold" style="font-size:0.85rem"><?= e($c['customer_code']) ?></div>

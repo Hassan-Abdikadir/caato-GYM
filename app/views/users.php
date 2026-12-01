@@ -127,43 +127,43 @@ page_banner(
       <input type="hidden" name="id" id="uid">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-shield-lock-fill text-brand me-2 fs-5"></i> User Account Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body row g-3">
         <div class="col-12">
-          <label class="form-label small fw-semibold">Full Legal Name *</label>
+          <label for="ufn" class="form-label small fw-semibold">Full Legal Name *</label>
           <input name="full_name" id="ufn" class="form-control" required placeholder="Full name">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Login Username *</label>
+          <label for="uun" class="form-label small fw-semibold">Login Username *</label>
           <input name="username" id="uun" class="form-control" required autocomplete="off" placeholder="username">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Email Address</label>
+          <label for="uem" class="form-label small fw-semibold">Email Address</label>
           <input name="email" id="uem" class="form-control" placeholder="user@caatogym.com">
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Permission Role *</label>
+          <label for="uro" class="form-label small fw-semibold">Permission Role *</label>
           <select name="role_id" id="uro" class="form-select">
             <?= opts($roles, '', 'id', 'label') ?>
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Branch Facility <small class="text-muted">(Super Admin is all)</small></label>
+          <label for="ubr" class="form-label small fw-semibold">Branch Facility <small class="text-muted">(Super Admin is all)</small></label>
           <select name="branch_id" id="ubr" class="form-select">
             <?= opts($branches, '', 'id', 'name', '— Central / All —') ?>
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Account Status</label>
+          <label for="ust" class="form-label small fw-semibold">Account Status</label>
           <select name="status" id="ust" class="form-select">
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
         </div>
         <div class="col-6">
-          <label class="form-label small fw-semibold">Password <small class="text-muted" id="pwHint"></small></label>
-          <input type="password" name="password" class="form-control" autocomplete="new-password" placeholder="min 8 characters">
+          <label for="fld_users_165" class="form-label small fw-semibold">Password <small class="text-muted" id="pwHint"></small></label>
+          <input id="fld_users_165" type="password" name="password" class="form-control" autocomplete="new-password" placeholder="min 8 characters">
         </div>
       </div>
       <div class="modal-footer">

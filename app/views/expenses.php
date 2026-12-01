@@ -55,8 +55,8 @@ foreach ($catBreakdown as $idx => $cb):
       <input type="hidden" name="action" value="add">
       <?php if (Auth::isSuper()): ?>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Branch</label>
-        <select name="branch_id" class="form-select" required>
+        <label for="fld_expenses_58" class="form-label small fw-semibold text-muted text-uppercase">Branch</label>
+        <select id="fld_expenses_58" name="branch_id" class="form-select" required>
           <?= opts($branches, '', 'id', 'name', 'Facility…') ?>
         </select>
       </div>
@@ -69,8 +69,8 @@ foreach ($catBreakdown as $idx => $cb):
       </div>
       <?php endif; ?>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Category</label>
-        <input name="category" list="cats" class="form-control" placeholder="Category" required>
+        <label for="fld_expenses_72" class="form-label small fw-semibold text-muted text-uppercase">Category</label>
+        <input id="fld_expenses_72" name="category" list="cats" class="form-control" placeholder="Category" required>
         <datalist id="cats">
           <option>Rent</option><option>Electricity</option><option>Water</option>
           <option>Equipment</option><option>Maintenance</option><option>Salaries</option>
@@ -78,19 +78,19 @@ foreach ($catBreakdown as $idx => $cb):
         </datalist>
       </div>
       <div class="col-md-3">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Description</label>
-        <input name="description" class="form-control" placeholder="Description of expense">
+        <label for="fld_expenses_81" class="form-label small fw-semibold text-muted text-uppercase">Description</label>
+        <input id="fld_expenses_81" name="description" class="form-control" placeholder="Description of expense">
       </div>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Amount</label>
+        <label for="fld_expenses_85" class="form-label small fw-semibold text-muted text-uppercase">Amount</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-cash"></i></span>
-          <input type="number" step="0.01" min="0.01" name="amount" class="form-control" placeholder="0.00" required>
+          <input id="fld_expenses_85" type="number" step="0.01" min="0.01" name="amount" class="form-control" placeholder="0.00" required>
         </div>
       </div>
       <div class="col-md-2">
-        <label class="form-label small fw-semibold text-muted text-uppercase">Date</label>
-        <input type="date" name="expense_date" value="<?= date('Y-m-d') ?>" class="form-control" required>
+        <label for="fld_expenses_92" class="form-label small fw-semibold text-muted text-uppercase">Date</label>
+        <input id="fld_expenses_92" type="date" name="expense_date" value="<?= date('Y-m-d') ?>" class="form-control" required>
       </div>
       <div class="col-md-1 d-grid">
         <button class="btn btn-brand"><i class="bi bi-plus-lg"></i> Add</button>

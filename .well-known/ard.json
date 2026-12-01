@@ -1,0 +1,30 @@
+{
+  "specVersion": "0.91",
+  "host": {
+    "displayName": "CAATO FITNESS GYM",
+    "identifier": "caato-gym.vercel.app"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:caato-gym.vercel.app:content:llms",
+      "displayName": "CAATO FITNESS GYM LLM Documentation",
+      "type": "text/markdown",
+      "url": "https://caato-gym.vercel.app/llms.txt",
+      "representativeQueries": [
+        "What is CAATO FITNESS GYM OS?",
+        "What features does CAATO FITNESS GYM support?",
+        "How many branches does CAATO FITNESS GYM have?"
+      ]
+    },
+    {
+      "identifier": "urn:air:caato-gym.vercel.app:web:login-portal",
+      "displayName": "CAATO Operations Command Portal",
+      "type": "text/html",
+      "url": "https://caato-gym.vercel.app/index.php?page=login",
+      "representativeQueries": [
+        "Sign in to CAATO FITNESS GYM",
+        "Open CAATO staff command portal"
+      ]
+    }
+  ]
+}

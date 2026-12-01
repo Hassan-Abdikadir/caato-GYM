@@ -41,8 +41,12 @@ $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
 <html lang="en" data-bs-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="CAATO FITNESS GYM OS v4.0 — multi-branch gym management, biometric &amp; QR check-ins, memberships, payments, and POS.">
 <title><?= e($pageTitle) ?> · CAATO FITNESS GYM</title>
 <link rel="icon" href="<?= asset('img/favicon.png') ?>">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
 (function(){
   const t = localStorage.getItem('caato-theme') || 'dark';
@@ -50,11 +54,16 @@ $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
 })();
 </script>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="<?= asset('css/app.css') ?>" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+</noscript>
+<link href="<?= asset('css/app.min.css') ?>" rel="stylesheet">
+<?php if (in_array($curPage, ['dashboard', 'customer_view'], true)): ?>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+<?php endif; ?>
 <script>window.CAATO = {csrf: <?= json_encode(csrf_token()) ?>, api: <?= json_encode(url('api')) ?>, currency: <?= json_encode(setting('currency', '$')) ?>};</script>
 </head>
 <body>
@@ -62,7 +71,7 @@ $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
   <div class="sidebar-brand-wrapper">
     <a class="brand brand-pro-card" href="<?= url('dashboard') ?>">
       <span class="logo-tile">
-        <img src="<?= asset('img/logo.png') ?>" alt="CAATO FITNESS GYM">
+        <img src="<?= asset('img/logo.webp') ?>" alt="CAATO FITNESS GYM" width="40" height="43">
       </span>
       <div class="brand-text-block">
         <div class="brand-title-row">
@@ -120,11 +129,11 @@ $tbRoleTheme = $tbRoleColors[$tbRole] ?? 'brand';
   <header class="topbar">
     <div class="topbar-glow-line"></div>
     <div class="topbar-left">
-      <button class="btn btn-action-icon pro-icon-btn d-lg-none" id="menuBtn" aria-label="Menu">
-        <i class="bi bi-list"></i>
+      <button type="button" class="btn btn-action-icon pro-icon-btn d-lg-none" id="menuBtn" aria-label="Menu">
+        <i class="bi bi-list" aria-hidden="true"></i>
       </button>
-      <button class="btn btn-action-icon pro-icon-btn d-none d-lg-inline-grid" id="collapseBtn" title="Toggle compact sidebar">
-        <i class="bi bi-layout-sidebar-inset"></i>
+      <button type="button" class="btn btn-action-icon pro-icon-btn d-none d-lg-inline-grid" id="collapseBtn" aria-label="Toggle compact sidebar" title="Toggle compact sidebar">
+        <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
       </button>
 
       <!-- 3D Facility & Section Context Pod -->
@@ -235,7 +244,7 @@ $tbRoleTheme = $tbRoleColors[$tbRole] ?? 'brand';
 
       <!-- 3D Executive User Profile Pod -->
       <div class="dropdown">
-        <button class="btn btn-user-pill pro-user-pill dropdown-toggle" data-bs-toggle="dropdown">
+        <button type="button" class="btn btn-user-pill pro-user-pill dropdown-toggle" data-bs-toggle="dropdown" aria-label="User profile menu">
           <span class="user-avatar-badge <?= $tbRoleTheme ?>">
             <?= e(strtoupper(mb_substr(Auth::user()['name'] ?? 'A', 0, 1))) ?>
             <span class="avatar-online-dot"></span>

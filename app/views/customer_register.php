@@ -96,8 +96,8 @@ page_banner(
       <div class="card-body p-4 position-relative" style="z-index:2">
         <?php if (Auth::isSuper()): ?>
           <div class="mb-3">
-            <label class="form-label fw-semibold small text-muted text-uppercase">Registering Facility Branch *</label>
-            <select name="branch_id" class="form-select" required>
+            <label for="fld_customer_register_99" class="form-label fw-semibold small text-muted text-uppercase">Registering Facility Branch *</label>
+            <select id="fld_customer_register_99" name="branch_id" class="form-select" required>
               <?= opts(branch_list(), $v['branch_id'] ?? '', 'id', 'name', 'Select branch facility…') ?>
             </select>
           </div>
@@ -128,16 +128,16 @@ page_banner(
       <div class="card-body p-3 position-relative" style="z-index:2">
         <div class="row g-2">
           <div class="col-6">
-            <label class="form-label small fw-semibold">Starting Weight (kg)</label>
+            <label for="fld_customer_register_131" class="form-label small fw-semibold">Starting Weight (kg)</label>
             <div class="input-group input-group-sm">
-              <input type="number" step="0.1" min="25" max="300" name="init_weight_kg" class="form-control" placeholder="e.g. 78.5" value="<?= e($v['init_weight_kg'] ?? '') ?>">
+              <input id="fld_customer_register_131" type="number" step="0.1" min="25" max="300" name="init_weight_kg" class="form-control" placeholder="e.g. 78.5" value="<?= e($v['init_weight_kg'] ?? '') ?>">
               <span class="input-group-text">kg</span>
             </div>
           </div>
           <div class="col-6">
-            <label class="form-label small fw-semibold">Height (cm)</label>
+            <label for="fld_customer_register_138" class="form-label small fw-semibold">Height (cm)</label>
             <div class="input-group input-group-sm">
-              <input type="number" step="0.5" min="100" max="240" name="init_height_cm" class="form-control" placeholder="e.g. 176" value="<?= e($v['init_height_cm'] ?? '') ?>">
+              <input id="fld_customer_register_138" type="number" step="0.5" min="100" max="240" name="init_height_cm" class="form-control" placeholder="e.g. 176" value="<?= e($v['init_height_cm'] ?? '') ?>">
               <span class="input-group-text">cm</span>
             </div>
           </div>
@@ -159,7 +159,7 @@ page_banner(
         <span class="badge text-bg-secondary">Step 2 of 2</span>
       </div>
       <div class="card-body p-4 position-relative" style="z-index:2">
-        <label class="form-label small fw-semibold">Membership Plan</label>
+        <label for="planSel" class="form-label small fw-semibold">Membership Plan</label>
         <select name="plan_id" id="planSel" class="form-select mb-3">
           <option value="" data-price="">No plan yet (Register profile only)</option>
           <?php foreach ($plans as $p): ?>
@@ -169,7 +169,7 @@ page_banner(
           <?php endforeach; ?>
         </select>
 
-        <label class="form-label small fw-semibold">Membership Start Date <small class="text-muted">(blank = today)</small></label>
+        <label for="start_date" class="form-label small fw-semibold">Membership Start Date <small class="text-muted">(blank = today)</small></label>
         <div class="input-group mb-1">
           <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
           <input type="date" name="start_date" id="start_date" min="<?= date('Y-m-d') ?>" class="form-control" value="<?= e($v['start_date'] ?? '') ?>">
@@ -179,15 +179,15 @@ page_banner(
         </small>
 
         <hr class="my-3 opacity-25">
-        <label class="form-label small fw-semibold">Amount Received Now</label>
+        <label for="amt" class="form-label small fw-semibold">Amount Received Now</label>
         <div class="input-group mb-2">
           <span class="input-group-text"><i class="bi bi-cash"></i></span>
           <input type="number" step="0.01" min="0" name="amount" id="amt" class="form-control" placeholder="0.00" value="<?= e($v['amount'] ?? '') ?>">
           <button type="button" class="btn btn-outline-brand" id="fullBtn">Full Price</button>
         </div>
 
-        <label class="form-label small fw-semibold mt-2">Payment Method</label>
-        <select name="method_id" class="form-select mb-2">
+        <label for="fld_customer_register_189" class="form-label small fw-semibold mt-2">Payment Method</label>
+        <select id="fld_customer_register_189" name="method_id" class="form-select mb-2">
           <option value="">Select payment channel…</option>
           <?php foreach ($methods as $m): ?>
             <option value="<?= $m['id'] ?>" <?= ($v['method_id'] ?? '') == $m['id'] ? 'selected' : '' ?>><?= e($m['name']) ?></option>

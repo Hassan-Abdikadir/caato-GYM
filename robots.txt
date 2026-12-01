@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /index.php
+Disallow: /api/
+Disallow: /app/
+Disallow: /config/
+Disallow: /database/
+Disallow: /storage/
+Disallow: /uploads/
