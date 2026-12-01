@@ -258,24 +258,28 @@
     startBar();
     const btn = f.querySelector('button[type="submit"], button:not([type])');
     if (btn && !btn.hasAttribute('data-confirm')) {
-      btn.style.opacity = '0.75';
+      btn.dataset.origHtml = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving…';
+      btn.style.opacity = '0.85';
       btn.style.pointerEvents = 'none';
     }
   });
 
-  // Prefetch internal navigation links on hover for snappy transitions
+  // Prefetch internal navigation links on hover or touch for instant page transitions
   const prefetched = new Set();
-  document.addEventListener('mouseover', e => {
-    const a = e.target.closest('a.nav-link[href], a.btn-topbar-quick[href]');
+  const prefetchLink = e => {
+    const a = e.target.closest('a.nav-link[href], a.btn-topbar-quick[href], a[href*="index.php?page="]');
     if (!a) return;
     const url = a.href;
-    if (!url || prefetched.has(url) || url.includes('logout')) return;
+    if (!url || prefetched.has(url) || url.includes('logout') || a.target === '_blank') return;
     prefetched.add(url);
     const link = document.createElement('link');
     link.rel = 'prefetch';
     link.href = url;
     document.head.appendChild(link);
-  }, {passive: true});
+  };
+  document.addEventListener('mouseover', prefetchLink, {passive: true});
+  document.addEventListener('touchstart', prefetchLink, {passive: true});
 
   // 12. Real-Time Live Notification Engine & Automatic Expiry Toast Alerts
   const bellBtn = document.getElementById('notifBellBtn');

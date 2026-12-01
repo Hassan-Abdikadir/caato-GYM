@@ -97,40 +97,62 @@ $fill = function (array $keys, array $rows, string $k, string $v) {
 };
 $months = []; for ($i = 11; $i >= 0; $i--) $months[] = date('Y-m', strtotime("first day of -$i month"));
 $from = $months[0] . '-01';
-$revRows = DB::all("SELECT DATE_FORMAT(p.payment_date,'%Y-%m') ym, SUM(p.amount) t FROM payments p WHERE p.payment_date>=?$pw GROUP BY ym", [$from]);
-$posMonthRows = [];
-try {
-    $posMonthRows = DB::all("SELECT DATE_FORMAT(s.sold_at,'%Y-%m') ym, SUM(s.total_amount) t FROM pos_sales s WHERE s.sold_at>=?$sw GROUP BY ym", [$from]);
-} catch (Throwable $e) {}
-$expRows = DB::all("SELECT DATE_FORMAT(x.expense_date,'%Y-%m') ym, SUM(x.amount) t FROM expenses x WHERE x.expense_date>=?$xw GROUP BY ym", [$from]);
-$regRows = DB::all("SELECT DATE_FORMAT(c.registration_date,'%Y-%m') ym, COUNT(*) t FROM customers c WHERE c.registration_date>=?$cw GROUP BY ym", [$from]);
 $dayKeys = []; for ($i = 13; $i >= 0; $i--) $dayKeys[] = date('Y-m-d', strtotime("-$i day"));
-$attRows = DB::all("SELECT a.attendance_date d, COUNT(*) t FROM attendance a WHERE a.attendance_date>=?$aw GROUP BY d", [$dayKeys[0]]);
-$planRows = DB::all("SELECT pl.name, COUNT(m.id) n FROM membership_plans pl LEFT JOIN memberships m ON m.plan_id=pl.id AND m.status<>'cancelled'" . ($B ? " AND m.branch_id=$B" : '') . ' GROUP BY pl.id ORDER BY pl.id');
-$branchStats = Report::branchStats();
 
-$msRevArr = $fill($months, $revRows, 'ym', 't');
-$posRevArr = $fill($months, $posMonthRows, 'ym', 't');
-$combinedRevArr = [];
-foreach ($msRevArr as $idx => $val) {
-    $combinedRevArr[] = round($val + ($posRevArr[$idx] ?? 0), 2);
+$dashCacheKey = '_dash_charts_' . $B;
+if (!empty($_SESSION[$dashCacheKey]) && (time() - (int) ($_SESSION[$dashCacheKey . '_ts'] ?? 0)) < 60 && empty($_GET['refresh'])) {
+    [$charts, $branchStats] = $_SESSION[$dashCacheKey];
+} else {
+    // Consolidate all 5 time-series chart queries into ONE single UNION ALL round-trip
+    $seriesRows = DB::all(
+        "SELECT 'rev' AS kind, DATE_FORMAT(p.payment_date,'%Y-%m') AS k, SUM(p.amount) AS t FROM payments p WHERE p.payment_date>=?$pw GROUP BY k
+         UNION ALL
+         SELECT 'pos' AS kind, DATE_FORMAT(s.sold_at,'%Y-%m') AS k, SUM(s.total_amount) AS t FROM pos_sales s WHERE s.sold_at>=?$sw GROUP BY k
+         UNION ALL
+         SELECT 'exp' AS kind, DATE_FORMAT(x.expense_date,'%Y-%m') AS k, SUM(x.amount) AS t FROM expenses x WHERE x.expense_date>=?$xw GROUP BY k
+         UNION ALL
+         SELECT 'reg' AS kind, DATE_FORMAT(c.registration_date,'%Y-%m') AS k, COUNT(*) AS t FROM customers c WHERE c.registration_date>=?$cw GROUP BY k
+         UNION ALL
+         SELECT 'att' AS kind, CAST(a.attendance_date AS CHAR) AS k, COUNT(*) AS t FROM attendance a WHERE a.attendance_date>=?$aw GROUP BY k",
+        [$from, $from, $from, $from, $dayKeys[0]]
+    );
+    $revRows = []; $posMonthRows = []; $expRows = []; $regRows = []; $attRows = [];
+    foreach ($seriesRows as $sr) {
+        if ($sr['kind'] === 'rev') $revRows[] = $sr;
+        elseif ($sr['kind'] === 'pos') $posMonthRows[] = $sr;
+        elseif ($sr['kind'] === 'exp') $expRows[] = $sr;
+        elseif ($sr['kind'] === 'reg') $regRows[] = $sr;
+        elseif ($sr['kind'] === 'att') $attRows[] = $sr;
+    }
+
+    $planRows = DB::all("SELECT pl.name, COUNT(m.id) n FROM membership_plans pl LEFT JOIN memberships m ON m.plan_id=pl.id AND m.status<>'cancelled'" . ($B ? " AND m.branch_id=$B" : '') . ' GROUP BY pl.id ORDER BY pl.id');
+    $branchStats = Report::branchStats();
+
+    $msRevArr = $fill($months, $revRows, 'k', 't');
+    $posRevArr = $fill($months, $posMonthRows, 'k', 't');
+    $combinedRevArr = [];
+    foreach ($msRevArr as $idx => $val) {
+        $combinedRevArr[] = round($val + ($posRevArr[$idx] ?? 0), 2);
+    }
+
+    $charts = [
+     'months' => array_map(fn($m) => date('M y', strtotime($m . '-01')), $months),
+     'revenue' => $combinedRevArr,
+     'pos_revenue' => $posRevArr,
+     'expenses' => $fill($months, $expRows, 'k', 't'),
+     'registrations' => $fill($months, $regRows, 'k', 't'),
+     'days' => array_map(fn($d) => date('d M', strtotime($d)), $dayKeys),
+     'attendance' => $fill($dayKeys, $attRows, 'k', 't'),
+     'plans' => ['labels' => array_column($planRows, 'name'), 'data' => array_map('intval', array_column($planRows, 'n'))],
+     'branches' => ['labels' => array_map(fn($b) => $b['code'], $branchStats),
+                    'revenue' => array_map(fn($b) => (float) $b['revenue_month'], $branchStats),
+                    'total' => array_map(fn($b) => (float) $b['revenue_total'], $branchStats),
+                    'visits' => array_map(fn($b) => (int) $b['attendance_month'], $branchStats),
+                    'customers' => array_map(fn($b) => (int) $b['customers'], $branchStats)],
+    ];
+    $_SESSION[$dashCacheKey] = [$charts, $branchStats];
+    $_SESSION[$dashCacheKey . '_ts'] = time();
 }
-
-$charts = [
- 'months' => array_map(fn($m) => date('M y', strtotime($m . '-01')), $months),
- 'revenue' => $combinedRevArr,
- 'pos_revenue' => $posRevArr,
- 'expenses' => $fill($months, $expRows, 'ym', 't'),
- 'registrations' => $fill($months, $regRows, 'ym', 't'),
- 'days' => array_map(fn($d) => date('d M', strtotime($d)), $dayKeys),
- 'attendance' => $fill($dayKeys, $attRows, 'd', 't'),
- 'plans' => ['labels' => array_column($planRows, 'name'), 'data' => array_map('intval', array_column($planRows, 'n'))],
- 'branches' => ['labels' => array_map(fn($b) => $b['code'], $branchStats),
-                'revenue' => array_map(fn($b) => (float) $b['revenue_month'], $branchStats),
-                'total' => array_map(fn($b) => (float) $b['revenue_total'], $branchStats),
-                'visits' => array_map(fn($b) => (int) $b['attendance_month'], $branchStats),
-                'customers' => array_map(fn($b) => (int) $b['customers'], $branchStats)],
-];
 $expiring = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.email, c.profile_picture, m.end_date, pl.name AS plan FROM memberships m JOIN customers c ON c.id=m.customer_id JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.status='active' AND m.end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL $days DAY$cw ORDER BY m.end_date LIMIT 10");
 $expiredMembers = DB::all("SELECT c.id, c.full_name, c.customer_code, c.phone, c.email, c.profile_picture, m.end_date, pl.name AS plan FROM memberships m JOIN customers c ON c.id=m.customer_id JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.status='expired' AND c.status='active'$cw AND NOT EXISTS(SELECT 1 FROM memberships y WHERE y.customer_id=c.id AND y.status='active' AND y.end_date>=CURDATE()) ORDER BY m.end_date DESC LIMIT 10");
 $recent = DB::all("SELECT a.check_in_at, a.checkin_method, c.id, c.full_name, c.customer_code, c.profile_picture, b.name AS branch, rb.name AS reg_branch FROM attendance a JOIN customers c ON c.id=a.customer_id JOIN branches b ON b.id=a.branch_id JOIN branches rb ON rb.id=c.registered_branch_id WHERE 1=1$aw ORDER BY a.id DESC LIMIT 8");

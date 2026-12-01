@@ -15,20 +15,18 @@ final class Mailer
         $from     = setting('smtp_from');
         $fromName = setting('gym_name', 'Caato Gym');
 
-        // Fallback to PHP mail() if SMTP not configured
+        // Skip slow local sendmail() on cloud/serverless if SMTP is not configured
         if (!$host || !$from) {
-            $headers  = "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n";
-            $headers .= "From: {$fromName} <noreply@caatogym.com>\r\n";
-            return @mail($to, $subject, $htmlBody, $headers);
+            return false;
         }
 
         try {
             // Choose context for encryption
             $ctx     = stream_context_create(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
             $scheme  = ($port === 465) ? 'ssl' : 'tcp';
-            $socket  = @stream_socket_client("{$scheme}://{$host}:{$port}", $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
+            $socket  = @stream_socket_client("{$scheme}://{$host}:{$port}", $errno, $errstr, 3, STREAM_CLIENT_CONNECT, $ctx);
             if (!$socket) throw new RuntimeException("Connect failed: $errstr");
-            stream_set_timeout($socket, 10);
+            stream_set_timeout($socket, 4);
 
             $read = fn() => fgets($socket, 1024);
             $write = function (string $cmd) use ($socket) { fwrite($socket, $cmd . "\r\n"); };
