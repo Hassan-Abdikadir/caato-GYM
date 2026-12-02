@@ -352,12 +352,12 @@ function save_photo(array $f): ?string
     $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
     if (!$ext || !@getimagesize($f['tmp_name'])) throw new RuntimeException('Photo must be a JPG, PNG or WEBP image.');
     $dir = ROOT . '/uploads/profiles';
-    if (!is_writable($dir)) {
+    if (!is_writable($dir) || !empty($_ENV['VERCEL']) || !empty(getenv('VERCEL'))) {
         $bytes = @file_get_contents($f['tmp_name']);
-        if ($bytes !== false && strlen($bytes) <= 250 * 1024) {
+        if ($bytes !== false && strlen($bytes) <= 1500 * 1024) {
             return 'data:' . $mime . ';base64,' . base64_encode($bytes);
         }
-        return null;
+        throw new RuntimeException('Photo is too large for cloud storage (max 1.5 MB).');
     }
     $name = bin2hex(random_bytes(12)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $name)) throw new RuntimeException('Could not save the photo.');
@@ -383,8 +383,9 @@ function save_photo_base64(string $data): ?string
     if ($bytes === false || strlen($bytes) < 100) throw new RuntimeException('Camera photo is empty or corrupt.');
     if (strlen($bytes) > 4 * 1024 * 1024) throw new RuntimeException('Camera photo must be smaller than 4 MB.');
     $dir = ROOT . '/uploads/profiles';
-    if (!is_writable($dir)) {
-        return strlen($data) <= 350000 ? $data : null;
+    if (!is_writable($dir) || !empty($_ENV['VERCEL']) || !empty(getenv('VERCEL'))) {
+        if (strlen($data) <= 2000000) return $data;
+        throw new RuntimeException('Camera photo is too large for cloud storage.');
     }
     $name = bin2hex(random_bytes(12)) . '.' . $ext;
     $path = $dir . '/' . $name;

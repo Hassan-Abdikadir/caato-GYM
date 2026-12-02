@@ -102,7 +102,7 @@ CREATE TABLE customers (
   gender ENUM('male','female') NOT NULL,
   date_of_birth DATE NULL,
   address VARCHAR(255) NULL,
-  profile_picture VARCHAR(255) NULL,
+  profile_picture MEDIUMTEXT NULL,
   fingerprint_id VARCHAR(100) NULL UNIQUE,
   fingerprint_enrolled TINYINT(1) NOT NULL DEFAULT 0,
   emergency_name VARCHAR(120) NULL,
