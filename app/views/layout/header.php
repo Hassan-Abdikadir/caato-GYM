@@ -24,6 +24,9 @@ $navGroups = [
         ['users', 'Access & RBAC Users', 'bi-shield-lock-fill', 'users.manage', ''],
         ['settings', 'System Settings', 'bi-sliders', 'settings.manage', ''],
     ],
+    'HELP & TRAINING' => [
+        ['training', 'Training Academy', 'bi-play-circle-fill', '', '5'],
+    ],
 ];
 $curPage = defined('PAGE') ? PAGE : (string) ($_GET['page'] ?? 'dashboard');
 [$nsc, $nsp] = Auth::isSuper() ? ['', []] : [' AND (branch_id IS NULL OR branch_id=?)', [Auth::branchId() ?? 0]];
@@ -85,7 +88,7 @@ $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
   </div>
   <nav class="sidebar-nav">
     <?php foreach ($navGroups as $groupTitle => $items):
-      $visible = array_filter($items, fn($it) => Auth::can($it[3]));
+      $visible = array_filter($items, fn($it) => $it[3] === '' || Auth::can($it[3]));
       if (!$visible) continue;
     ?>
       <div class="nav-section-title"><?= e($groupTitle) ?></div>
@@ -183,6 +186,11 @@ $tbRoleTheme = $tbRoleColors[$tbRole] ?? 'brand';
           <span>POS</span>
         </a>
       <?php endif; ?>
+
+      <a href="<?= url('training') ?>" class="btn-topbar-quick d-none d-xl-inline-flex" title="Watch Built-in Staff Training Videos" style="background:rgba(139,92,246,0.16);border-color:rgba(139,92,246,0.38);color:#c4b5fd">
+        <span class="quick-ico" style="background:rgba(139,92,246,0.28);color:#ddd6fe"><i class="bi bi-play-circle-fill"></i></span>
+        <span>Training</span>
+      </a>
 
       <?php if (Auth::can('attendance.checkin')): ?>
         <a href="<?= url('attendance') ?>" class="btn btn-topbar-cta d-none d-sm-inline-flex" title="Open Biometric & QR Door Scanner">
