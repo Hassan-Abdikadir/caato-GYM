@@ -254,7 +254,7 @@ page_banner(
   $qMaxCid = (int) DB::val('SELECT COALESCE(MAX(id), 0) FROM customers');
   $qMaxFp  = (int) DB::val("SELECT COALESCE(MAX(CAST(fingerprint_id AS UNSIGNED)), 0) FROM customers WHERE fingerprint_id REGEXP '^[0-9]+$'");
   $qNextId = (string) (max($qMaxCid, $qMaxFp) + 1);
-  $qBranches = Auth::canBranch() ? Auth::branches() : [];
+  $qBranches = $allBranches ?? (Auth::canManageBranches() ? DB::all('SELECT id, name FROM branches ORDER BY id') : []);
 ?>
 <div class="modal fade" id="quickRegModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -272,7 +272,7 @@ page_banner(
       </div>
       <form method="post" action="<?= url('customer_register') ?>" class="modal-body p-4">
         <?= csrf_field() ?>
-        <?php if (Auth::canBranch()): ?>
+        <?php if (Auth::canManageBranches()): ?>
           <div class="mb-2">
             <label class="form-label small fw-semibold text-muted mb-1">Home Branch</label>
             <select name="branch_id" class="form-select form-select-sm bg-dark text-white border-secondary border-opacity-50">

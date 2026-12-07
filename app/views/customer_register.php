@@ -1,5 +1,5 @@
 <?php
-$branches = Auth::canBranch() ? Auth::branches() : [];
+$branches = Auth::canManageBranches() ? DB::all('SELECT id, name FROM branches ORDER BY id') : [];
 $defaultMethodId = (int) ($v['method_id'] ?? ($methods[0]['id'] ?? 0));
 $defaultGender = $v['gender'] ?? 'male';
 $defaultShift = $v['shift'] ?? 'Subax';
@@ -31,7 +31,7 @@ $defaultEnd = $v['date_end'] ?? date('Y-m-d', strtotime('+30 days'));
       <form method="post" class="card-body p-4">
         <?= csrf_field() ?>
 
-        <?php if (Auth::canBranch()): ?>
+        <?php if (Auth::canManageBranches()): ?>
           <div class="mb-3">
             <label class="form-label small fw-semibold text-uppercase text-muted mb-1">Home Branch</label>
             <select name="branch_id" class="form-select bg-dark text-white border-secondary border-opacity-50">
