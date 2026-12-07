@@ -1,5 +1,5 @@
 {
-  "regions": ["hnd1"],
+  "regions": ["fra1"],
   "functions": {
     "api/*.php": {
       "runtime": "vercel-php@0.7.3",
