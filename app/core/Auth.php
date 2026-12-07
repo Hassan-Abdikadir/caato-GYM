@@ -3,7 +3,8 @@ final class Auth
 {
     private static function tokenSecret(): string
     {
-        return getenv('APP_SECRET') ?: 'caato-os-v4-hmac-key-2026-secure-8f93a1d7c4b2e6095a11f48e29c73d6b';
+        $s = $_ENV['APP_SECRET'] ?? ($_SERVER['APP_SECRET'] ?? getenv('APP_SECRET'));
+        return ($s !== false && $s !== '') ? (string) $s : 'caato-os-v4-hmac-key-2026-secure-8f93a1d7c4b2e6095a11f48e29c73d6b';
     }
 
     private static function uaFingerprint(): string
