@@ -8,6 +8,9 @@ ini_set('display_errors', cfg('debug') ? '1' : '0');
 error_reporting(E_ALL);
 
 if (!headers_sent()) {
+    if (PHP_SAPI !== 'cli' && extension_loaded('zlib') && !ini_get('zlib.output_compression') && stripos($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip') !== false) {
+        @ob_start('ob_gzhandler');
+    }
     header('X-Frame-Options: SAMEORIGIN');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');

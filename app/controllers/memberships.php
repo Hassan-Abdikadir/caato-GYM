@@ -21,7 +21,11 @@ if (is_post()) {
     redirect('memberships', ['tab' => 'plans']);
 }
 $tab = req('tab', 'list') === 'plans' ? 'plans' : 'list';
-$plans = DB::all("SELECT p.*, (SELECT COUNT(*) FROM memberships m WHERE m.plan_id=p.id AND m.status='active' AND m.end_date>=CURDATE()) AS active_count FROM membership_plans p ORDER BY p.duration_days");
+$plans = DB::cacheGet('ms_plans_with_cnt', 45);
+if (!is_array($plans)) {
+    $plans = DB::all("SELECT p.*, (SELECT COUNT(*) FROM memberships m WHERE m.plan_id=p.id AND m.status='active' AND m.end_date>=CURDATE()) AS active_count FROM membership_plans p ORDER BY p.duration_days");
+    DB::cacheSet('ms_plans_with_cnt', $plans);
+}
 $q = req('q'); $st = req('status'); $pl = (int) req('plan'); $br = (int) req('branch'); $ps = req('pstatus');
 $eff = "CASE WHEN m.status='active' AND m.end_date<CURDATE() THEN 'expired' ELSE m.status END";
 [$sc, $sp] = scope_branch('m.branch_id', $br);

@@ -1,6 +1,10 @@
 <?php
 Auth::need('pos.view');
-$methods = DB::all("SELECT * FROM payment_methods WHERE status='active' ORDER BY id");
+$methods = DB::cacheGet('pay_methods_active', 120);
+if (!is_array($methods)) {
+    $methods = DB::all("SELECT * FROM payment_methods WHERE status='active' ORDER BY id");
+    DB::cacheSet('pay_methods_active', $methods);
+}
 
 if (is_post()) {
     try {

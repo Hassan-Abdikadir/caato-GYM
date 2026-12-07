@@ -1,7 +1,15 @@
 <?php
 Auth::need('customers.create');
-$plans = DB::all("SELECT * FROM membership_plans WHERE status='active' ORDER BY duration_days");
-$methods = DB::all("SELECT * FROM payment_methods WHERE status='active' ORDER BY id");
+$plans = DB::cacheGet('ms_plans_active', 120);
+if (!is_array($plans)) {
+    $plans = DB::all("SELECT * FROM membership_plans WHERE status='active' ORDER BY duration_days");
+    DB::cacheSet('ms_plans_active', $plans);
+}
+$methods = DB::cacheGet('pay_methods_active', 120);
+if (!is_array($methods)) {
+    $methods = DB::all("SELECT * FROM payment_methods WHERE status='active' ORDER BY id");
+    DB::cacheSet('pay_methods_active', $methods);
+}
 $v = [];
 if (is_post()) {
     $v = $_POST; $photo = null;
@@ -54,7 +62,8 @@ if (is_post()) {
                 ]);
             }
             if ($planId) {
-                $mid = Membership::create($cid, $planId, $branch, $startDate ?: null);
+                $custCode = 'CF-' . str_pad((string) $cid, 6, '0', STR_PAD_LEFT);
+                $mid = Membership::create($cid, $planId, $branch, $startDate ?: null, ['full_name' => $name, 'customer_code' => $custCode]);
                 if ($amount > 0) Payment::record($mid, $amount, $methodId, $branch, req('reference'), 'Payment at registration');
             }
             return $cid;

@@ -422,9 +422,24 @@
       } catch (e) {}
     };
 
-    // Poll every 35 seconds for real-time notifications & automatic expiry alerts
-    setTimeout(pollLiveNotifications, 4000);
-    setInterval(pollLiveNotifications, 35000);
+    // Throttle background polling across page navigations (once per 60s per browser tab)
+    const schedulePoll = () => {
+      try {
+        const last = Number(sessionStorage.getItem('caato_last_poll_ts') || 0);
+        const elapsed = Date.now() - last;
+        if (elapsed >= 60000) {
+          sessionStorage.setItem('caato_last_poll_ts', String(Date.now()));
+          pollLiveNotifications();
+        }
+      } catch (e) {
+        pollLiveNotifications();
+      }
+    };
+    setTimeout(schedulePoll, 6000);
+    setInterval(() => {
+      try { sessionStorage.setItem('caato_last_poll_ts', String(Date.now())); } catch (e) {}
+      pollLiveNotifications();
+    }, 60000);
   }
 })();
 

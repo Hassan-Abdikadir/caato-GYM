@@ -25,13 +25,13 @@ final class Membership
     }
 
     /** Creates a PENDING membership. It only becomes active once the full payment is recorded. */
-    public static function create(int $customerId, int $planId, int $branchId, ?string $start = null): int
+    public static function create(int $customerId, int $planId, int $branchId, ?string $start = null, ?array $newCust = null): int
     {
         $plan = DB::one("SELECT * FROM membership_plans WHERE id=? AND status='active'", [$planId]);
         if (!$plan) throw new RuntimeException('Please choose an active membership plan.');
-        if (DB::val("SELECT id FROM memberships WHERE customer_id=? AND status='pending' LIMIT 1", [$customerId]))
+        if (!$newCust && DB::val("SELECT id FROM memberships WHERE customer_id=? AND status='pending' LIMIT 1", [$customerId]))
             throw new RuntimeException('This customer already has an unpaid membership. Record its payment (or cancel it) first.');
-        $start = $start ?: self::nextStart($customerId);
+        $start = $start ?: ($newCust ? date('Y-m-d') : self::nextStart($customerId));
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) || !strtotime($start)) throw new RuntimeException('Invalid start date.');
         if ($start < date('Y-m-d')) throw new RuntimeException('Membership start date cannot be in the past. Taariikhdii hore ee la soo dhaafey lama ogola (Select today or a future date).');
         $end = date('Y-m-d', strtotime($start . ' +' . ((int) $plan['duration_days'] - 1) . ' days'));
@@ -39,7 +39,7 @@ final class Membership
             'customer_id' => $customerId, 'plan_id' => $planId, 'branch_id' => $branchId, 'start_date' => $start, 'end_date' => $end,
             'price' => $plan['price'], 'created_by' => Auth::id(),
         ]);
-        $c = DB::one('SELECT full_name, customer_code, registered_branch_id FROM customers WHERE id=?', [$customerId]);
+        $c = $newCust ?: DB::one('SELECT full_name, customer_code, registered_branch_id FROM customers WHERE id=?', [$customerId]);
         notify('payment_pending', 'Payment pending', "{$c['full_name']} ({$c['customer_code']}) – {$plan['name']} plan awaiting payment of " . money($plan['price']), $branchId, $customerId, 'pend-' . $id);
         audit('membership_create', 'membership', $id, "Plan {$plan['name']} for customer #$customerId");
         return $id;

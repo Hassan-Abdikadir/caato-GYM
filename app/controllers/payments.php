@@ -2,7 +2,11 @@
 Auth::need('payments.view');
 $tab = req('tab') === 'pending' ? 'pending' : 'all';
 $br = (int) req('branch'); $q = req('q'); $df = req('date_from'); $dt = req('date_to'); $mt = (int) req('method');
-$methods = DB::all('SELECT id, name FROM payment_methods ORDER BY id');
+$methods = DB::cacheGet('pay_methods_all', 120);
+if (!is_array($methods)) {
+    $methods = DB::all('SELECT id, name FROM payment_methods ORDER BY id');
+    DB::cacheSet('pay_methods_all', $methods);
+}
 if ($tab === 'pending') {
     [$sc, $sp] = scope_branch('m.branch_id', $br);
     $w = " WHERE m.status='pending' $sc"; $p = $sp;

@@ -29,14 +29,15 @@ $navGroups = [
     ],
 ];
 $curPage = defined('PAGE') ? PAGE : (string) ($_GET['page'] ?? 'dashboard');
-[$nsc, $nsp] = Auth::isSuper() ? ['', []] : [' AND (branch_id IS NULL OR branch_id=?)', [Auth::branchId() ?? 0]];
-if (!empty($_SESSION['_notif_cache']) && (time() - (int) ($_SESSION['_notif_ts'] ?? 0)) < 45 && $curPage !== 'notifications') {
-    [$unread, $recentN] = $_SESSION['_notif_cache'];
+[$nsc, $nsp] = Auth::canManageBranches() ? ['', []] : [' AND (branch_id IS NULL OR branch_id=?)', [Auth::branchId() ?? 0]];
+$notifCacheKey = 'notif_hdr_' . (Auth::canManageBranches() ? 'all' : (int) Auth::branchId());
+$cachedNotif = ($curPage !== 'notifications') ? DB::cacheGet($notifCacheKey, 45) : null;
+if (is_array($cachedNotif)) {
+    [$unread, $recentN] = $cachedNotif;
 } else {
     $recentN = DB::all('SELECT *, (SELECT COUNT(*) FROM notifications WHERE is_read=0' . $nsc . ') AS total_unread FROM notifications WHERE 1=1' . $nsc . ' ORDER BY id DESC LIMIT 6', array_merge($nsp, $nsp));
     $unread = $recentN ? (int) ($recentN[0]['total_unread'] ?? 0) : 0;
-    $_SESSION['_notif_cache'] = [$unread, $recentN];
-    $_SESSION['_notif_ts'] = time();
+    DB::cacheSet($notifCacheKey, [$unread, $recentN]);
 }
 $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
 ?>
@@ -63,7 +64,8 @@ $pageTitle = $pageTitle ?? 'CAATO FITNESS GYM';
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 </noscript>
-<link href="<?= asset('css/app.min.css') ?>" rel="stylesheet">
+<link href="<?= asset('css/app.min.css') ?>?v=4.3" rel="stylesheet">
+<style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.14s}</style>
 <?php if (in_array($curPage, ['dashboard', 'customer_view'], true)): ?>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 <?php endif; ?>

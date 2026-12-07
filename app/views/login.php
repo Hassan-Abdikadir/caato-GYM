@@ -1,8 +1,6 @@
 <?php
-$branchesLive = [];
-try {
-    $branchesLive = DB::all("SELECT code, name, status FROM branches ORDER BY id LIMIT 6");
-} catch (Throwable $e) {}
+// Zero-DB instant login render: read cached branches if warm, otherwise use zero-latency fallback nodes
+$branchesLive = DB::cacheGet('blist_all_0', 600) ?: [];
 ?>
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">

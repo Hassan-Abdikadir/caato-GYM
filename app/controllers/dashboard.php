@@ -1,13 +1,24 @@
 <?php
 Auth::need('dashboard.view');
 $B = Auth::canManageBranches() ? (int) req('branch') : (int) (Auth::branchId() ?: -1);
+$days = (int) setting('expiry_warning_days', '5');
+$showMoney = Auth::can('payments.view');
+$curRole = Auth::role();
+
+$fullDashKey = 'dash_v5_' . $curRole . '_' . $B . '_' . ($showMoney ? '1' : '0');
+if (empty($_GET['refresh'])) {
+    $cachedPayload = DB::cacheGet($fullDashKey, 45);
+    if (is_array($cachedPayload)) {
+        render('dashboard', $cachedPayload);
+        return;
+    }
+}
+
 $cw = $B ? " AND c.registered_branch_id=$B" : '';
 $pw = $B ? " AND p.branch_id=$B" : '';
 $aw = $B ? " AND a.branch_id=$B" : '';
 $xw = $B ? " AND x.branch_id=$B" : '';
 $sw = $B ? " AND s.branch_id=$B" : '';
-$days = (int) setting('expiry_warning_days', '5');
-$showMoney = Auth::can('payments.view');
 
 // Mega single-roundtrip KPI query combining Payments, POS, Expenses, Customers, Memberships, Attendance & Organization counts
 $kpiRow = DB::one("SELECT
@@ -216,7 +227,7 @@ try {
     }
 } catch (Throwable $e) {}
 
-render('dashboard', [
+$dashPayload = [
     'pageTitle' => 'Operations Console',
     'S' => $S,
     'charts' => $charts,
@@ -241,4 +252,6 @@ render('dashboard', [
     'B' => $B,
     'showMoney' => $showMoney,
     'days' => $days
-]);
+];
+DB::cacheSet($fullDashKey, $dashPayload);
+render('dashboard', $dashPayload);

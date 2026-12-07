@@ -31,24 +31,29 @@ final class DB
                 $dsn = "mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset={$c['charset']}";
                 $attempts = [];
                 if ($isRemoteHost || !empty($c['ssl'])) {
-                    // Attempt 1: Empty SSL_CA + verify disabled (fastest & works across modern mysqlnd on Linux/Windows)
-                    $o1 = $opts;
-                    $o1[PDO::MYSQL_ATTR_SSL_CA] = '';
-                    $o1[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-                    $attempts[] = $o1;
-
-                    // Attempt 2: System CA bundle + verify disabled
                     $caBundle = ini_get('openssl.cafile') ?: ini_get('curl.cainfo');
                     if (!$caBundle || !is_file($caBundle)) {
                         foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'] as $cand) {
                             if (is_file($cand)) { $caBundle = $cand; break; }
                         }
                     }
+                    $oCa = null;
                     if ($caBundle && is_file($caBundle)) {
-                        $o2 = $opts;
-                        $o2[PDO::MYSQL_ATTR_SSL_CA] = $caBundle;
-                        $o2[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-                        $attempts[] = $o2;
+                        $oCa = $opts;
+                        $oCa[PDO::MYSQL_ATTR_SSL_CA] = $caBundle;
+                        $oCa[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                    }
+                    $oEmpty = $opts;
+                    $oEmpty[PDO::MYSQL_ATTR_SSL_CA] = '';
+                    $oEmpty[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+
+                    // On Linux (Vercel), system CA bundle succeeds on 1st try whereas empty SSL_CA fails; on Windows, empty SSL_CA succeeds on 1st try
+                    if (DIRECTORY_SEPARATOR === '/' && $oCa) {
+                        $attempts[] = $oCa;
+                        $attempts[] = $oEmpty;
+                    } else {
+                        $attempts[] = $oEmpty;
+                        if ($oCa) $attempts[] = $oCa;
                     }
                 } else {
                     $attempts[] = $opts;
@@ -689,6 +694,51 @@ SQL;
         }
     }
 
+    private static array $memCache = [];
+
+    private static function cacheDir(): string
+    {
+        $d = rtrim(sys_get_temp_dir(), '/\\') . '/caato_fastcache';
+        if (!is_dir($d)) @mkdir($d, 0700, true);
+        return $d;
+    }
+
+    public static function cacheGet(string $key, int $ttl = 45)
+    {
+        if (array_key_exists($key, self::$memCache)) return self::$memCache[$key];
+        $file = self::cacheDir() . '/' . md5($key) . '.json';
+        if (!is_file($file)) return null;
+        if ((time() - (int) @filemtime($file)) > $ttl) return null;
+        $raw = @file_get_contents($file);
+        if ($raw === false || $raw === '') return null;
+        $data = json_decode($raw, true);
+        if (!is_array($data) || !array_key_exists('v', $data)) return null;
+        return self::$memCache[$key] = $data['v'];
+    }
+
+    public static function cacheSet(string $key, $val): void
+    {
+        self::$memCache[$key] = $val;
+        $file = self::cacheDir() . '/' . md5($key) . '.json';
+        @file_put_contents($file, json_encode(['v' => $val]), LOCK_EX);
+    }
+
+    public static function cacheClear(): void
+    {
+        self::$memCache = [];
+        $dir = self::cacheDir();
+        if (is_dir($dir)) {
+            foreach (glob($dir . '/*.json') ?: [] as $f) @unlink($f);
+        }
+        if (isset($_SESSION) && is_array($_SESSION)) {
+            foreach (array_keys($_SESSION) as $sk) {
+                if (strpos($sk, '_dash_charts_') === 0 || strpos($sk, '_bstats_') === 0 || strpos($sk, '_blist_') === 0 || $sk === '_notif_cache' || $sk === '_settings_cache') {
+                    unset($_SESSION[$sk]);
+                }
+            }
+        }
+    }
+
     public static function q(string $sql, array $p = []): PDOStatement
     {
         $pdo = self::pdo();
@@ -699,7 +749,14 @@ SQL;
     public static function all(string $sql, array $p = []): array { return self::q($sql, $p)->fetchAll(); }
     public static function one(string $sql, array $p = []): ?array { $r = self::q($sql, $p)->fetch(); return $r ?: null; }
     public static function val(string $sql, array $p = []) { $r = self::q($sql, $p)->fetchColumn(); return $r === false ? null : $r; }
-    public static function exec(string $sql, array $p = []): int { return self::q($sql, $p)->rowCount(); }
+    public static function exec(string $sql, array $p = []): int
+    {
+        $n = self::q($sql, $p)->rowCount();
+        if ($n > 0 && preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE|TRUNCATE)\b/i', $sql) && stripos($sql, 'audit_logs') === false) {
+            self::cacheClear();
+        }
+        return $n;
+    }
     public static function id(): int { return (int) self::pdo()->lastInsertId(); }
 
     public static function insert(string $table, array $data): int
@@ -707,13 +764,19 @@ SQL;
         $cols = implode(',', array_map(fn($c) => "`$c`", array_keys($data)));
         $ph = implode(',', array_fill(0, count($data), '?'));
         self::q("INSERT INTO `$table` ($cols) VALUES ($ph)", array_values($data));
-        return self::id();
+        $id = self::id();
+        if ($table !== 'audit_logs') self::cacheClear();
+        return $id;
     }
 
     public static function update(string $table, array $data, string $where, array $wp = []): int
     {
         $set = implode(',', array_map(fn($c) => "`$c`=?", array_keys($data)));
-        return self::exec("UPDATE `$table` SET $set WHERE $where", array_merge(array_values($data), $wp));
+        $n = self::q("UPDATE `$table` SET $set WHERE $where", array_merge(array_values($data), $wp))->rowCount();
+        if ($table !== 'users' || !isset($data['last_login']) || count($data) > 3) {
+            self::cacheClear();
+        }
+        return $n;
     }
 
     /** Run $fn inside a transaction (commit on success, rollback on any exception). */

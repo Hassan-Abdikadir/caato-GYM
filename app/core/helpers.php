@@ -45,7 +45,10 @@ function setting(string $k, string $d = ''): string
 {
     static $c = null;
     if ($c === null) {
-        if (!empty($_SESSION['_settings_cache']) && is_array($_SESSION['_settings_cache']) && (time() - (int) ($_SESSION['_settings_ts'] ?? 0)) < 300) {
+        $cached = DB::cacheGet('settings_all', 300);
+        if (is_array($cached)) {
+            $c = $cached;
+        } elseif (!empty($_SESSION['_settings_cache']) && is_array($_SESSION['_settings_cache']) && (time() - (int) ($_SESSION['_settings_ts'] ?? 0)) < 300) {
             $c = $_SESSION['_settings_cache'];
         } else {
             $c = [];
@@ -53,6 +56,7 @@ function setting(string $k, string $d = ''): string
                 foreach (DB::all('SELECT skey, svalue FROM settings') as $r) $c[$r['skey']] = $r['svalue'];
                 $_SESSION['_settings_cache'] = $c;
                 $_SESSION['_settings_ts'] = time();
+                DB::cacheSet('settings_all', $c);
             } catch (Throwable $e) {}
         }
     }
@@ -65,7 +69,7 @@ function set_setting(string $k, string $v): void
     } else {
         DB::q('REPLACE INTO settings (skey, svalue) VALUES (?,?)', [$k, $v]);
     }
-    unset($_SESSION['_settings_cache'], $_SESSION['_settings_ts']);
+    DB::cacheClear();
 }
 
 function money($v): string { return setting('currency', '$') . number_format((float) $v, 2); }
@@ -80,10 +84,23 @@ function short_branch(?string $name): string
 
 function audit(string $action, string $entity = '', $id = null, string $details = ''): void
 {
-    try {
-        DB::q('INSERT INTO audit_logs (user_id, branch_id, action, entity, entity_id, details, ip_address) VALUES (?,?,?,?,?,?,?)',
-            [Auth::id(), Auth::branchId(), $action, $entity ?: null, $id, mb_substr($details, 0, 500), $_SERVER['REMOTE_ADDR'] ?? '']);
-    } catch (Throwable $e) {}
+    static $queue = [];
+    static $registered = false;
+    $queue[] = [Auth::id(), Auth::branchId(), $action, $entity ?: null, $id, mb_substr($details, 0, 500), $_SERVER['REMOTE_ADDR'] ?? ''];
+    if (!$registered) {
+        $registered = true;
+        register_shutdown_function(function () use (&$queue) {
+            if (!$queue) return;
+            if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+            try {
+                $ph = implode(',', array_fill(0, count($queue), '(?,?,?,?,?,?,?)'));
+                $vals = [];
+                foreach ($queue as $row) foreach ($row as $v) $vals[] = $v;
+                $queue = [];
+                DB::q("INSERT INTO audit_logs (user_id, branch_id, action, entity, entity_id, details, ip_address) VALUES $ph", $vals);
+            } catch (Throwable $e) {}
+        });
+    }
 }
 
 function notify(string $type, string $title, string $msg, ?int $branch = null, ?int $customer = null, ?string $key = null): void
@@ -91,7 +108,7 @@ function notify(string $type, string $title, string $msg, ?int $branch = null, ?
     try {
         DB::q('INSERT IGNORE INTO notifications (branch_id, customer_id, type, title, message, dedupe_key) VALUES (?,?,?,?,?,?)',
             [$branch, $customer, $type, $title, mb_substr($msg, 0, 255), $key]);
-        unset($_SESSION['_notif_cache'], $_SESSION['_notif_ts']);
+        DB::cacheClear();
     } catch (Throwable $e) {}
 }
 
@@ -277,16 +294,16 @@ function branch_list(bool $activeOnly = true): array
     $allAccess = Auth::canManageBranches();
     $key = ($allAccess ? 'all' : (int) Auth::branchId()) . '_' . ($activeOnly ? '1' : '0');
     if (isset($memo[$key])) return $memo[$key];
-    $sKey = '_blist_' . $key;
-    if (!empty($_SESSION[$sKey]) && (time() - (int) ($_SESSION[$sKey . '_ts'] ?? 0)) < 120 && !is_post()) {
-        return $memo[$key] = $_SESSION[$sKey];
+    $cKey = 'blist_' . $key;
+    if (!is_post()) {
+        $cached = DB::cacheGet($cKey, 300);
+        if (is_array($cached)) return $memo[$key] = $cached;
     }
     $sql = 'SELECT id, name, code, status FROM branches WHERE 1=1' . ($activeOnly ? " AND status='active'" : '');
     $p = [];
     if (!$allAccess) { $sql .= ' AND id=?'; $p[] = Auth::branchId(); }
     $rows = DB::all($sql . ' ORDER BY id', $p);
-    $_SESSION[$sKey] = $rows;
-    $_SESSION[$sKey . '_ts'] = time();
+    DB::cacheSet($cKey, $rows);
     return $memo[$key] = $rows;
 }
 

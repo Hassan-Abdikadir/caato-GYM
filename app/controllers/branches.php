@@ -33,6 +33,10 @@ if (is_post()) {
     redirect('branches');
 }
 $stats = Report::branchStats();
-$extra = DB::all("SELECT id, address, phone, email FROM branches"); $ex = [];
-foreach ($extra as $r) $ex[$r['id']] = $r;
+$ex = DB::cacheGet('branches_extra_map', 120);
+if (!is_array($ex)) {
+    $extra = DB::all("SELECT id, address, phone, email FROM branches"); $ex = [];
+    foreach ($extra as $r) $ex[$r['id']] = $r;
+    DB::cacheSet('branches_extra_map', $ex);
+}
 render('branches', ['pageTitle' => 'Branches', 'stats' => $stats, 'ex' => $ex]);

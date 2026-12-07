@@ -146,10 +146,16 @@ try {
     // Real-Time Notifications & Auto-Expiry Sync Polling Endpoint
     if ($a === 'live_notifications') {
         if (!Auth::check()) json_out(['ok' => false, 'message' => 'Not signed in.'], 401);
-        // Run background expiry & 5-day check if not synced yet today
-        if (empty($_SESSION['ms_synced_today']) || $_SESSION['ms_synced_today'] !== date('Y-m-d')) {
+        $syncKey = 'ms_synced_' . date('Y-m-d');
+        if (!DB::cacheGet($syncKey, 14400)) {
             Membership::sync();
-            $_SESSION['ms_synced_today'] = date('Y-m-d');
+            DB::cacheSet($syncKey, 1);
+        }
+        $scopeTag = Auth::canManageBranches() ? 'all' : (string) (int) Auth::branchId();
+        $apiCacheKey = 'notif_api_' . $scopeTag;
+        $cachedOut = DB::cacheGet($apiCacheKey, 45);
+        if (is_array($cachedOut)) {
+            json_out($cachedOut);
         }
         [$nsc, $nsp] = Auth::canManageBranches() ? ['', []] : [' AND (branch_id IS NULL OR branch_id=?)', [Auth::branchId() ?? 0]];
         $rows = DB::all('SELECT n.*, c.phone AS customer_phone, c.full_name AS customer_name, c.customer_code,
@@ -160,8 +166,7 @@ try {
                          WHERE 1=1' . str_replace('branch_id', 'n.branch_id', $nsc) . '
                          ORDER BY n.id DESC LIMIT 6', array_merge($nsp, $nsp));
         $unread = $rows ? (int) ($rows[0]['total_unread'] ?? 0) : 0;
-        $_SESSION['_notif_cache'] = [$unread, $rows];
-        $_SESSION['_notif_ts'] = time();
+        DB::cacheSet('notif_hdr_' . $scopeTag, [$unread, $rows]);
 
         $items = [];
         foreach ($rows as $r) {
@@ -188,7 +193,9 @@ try {
                 'wa_url'    => $waUrl,
             ];
         }
-        json_out(['ok' => true, 'unread' => $unread, 'items' => $items]);
+        $payload = ['ok' => true, 'unread' => $unread, 'items' => $items];
+        DB::cacheSet($apiCacheKey, $payload);
+        json_out($payload);
     }
 
     // Trigger Automatic 5-Day & Expired Alerts + Email Dispatch on demand

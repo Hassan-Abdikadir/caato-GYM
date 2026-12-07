@@ -12,25 +12,55 @@ final class Report
     {
         static $memo = null;
         if ($memo !== null) return $memo;
-        $cacheKey = '_bstats_' . (Auth::isSuper() ? 'all' : (int) Auth::branchId());
-        if (!empty($_SESSION[$cacheKey]) && (time() - (int) ($_SESSION[$cacheKey . '_ts'] ?? 0)) < 45 && !is_post()) {
-            return $memo = $_SESSION[$cacheKey];
+        $cacheKey = 'bstats_v2_' . (Auth::canManageBranches() ? 'all' : (int) Auth::branchId());
+        if (!is_post()) {
+            $cached = DB::cacheGet($cacheKey, 60);
+            if (is_array($cached)) return $memo = $cached;
         }
         [$sc, $sp] = scope_branch('b.id');
+        // Set-based GROUP BY joins instead of 48 correlated subqueries for fast Cloud DB execution
         $memo = DB::all("SELECT b.id, b.code, b.name, b.status,
-            (SELECT u.full_name FROM users u JOIN roles r ON r.id=u.role_id WHERE u.branch_id=b.id AND r.name='branch_manager' AND u.status='active' LIMIT 1) AS manager,
-            (SELECT COUNT(*) FROM employees e WHERE e.branch_id=b.id AND e.status='active') AS employees,
-            (SELECT COUNT(*) FROM customers c WHERE c.registered_branch_id=b.id) AS customers,
-            (SELECT COUNT(DISTINCT m.customer_id) FROM memberships m JOIN customers c ON c.id=m.customer_id WHERE c.registered_branch_id=b.id AND m.status='active' AND m.end_date>=CURDATE()) AS active_members,
-            ((SELECT COALESCE(SUM(amount),0) FROM payments WHERE branch_id=b.id AND payment_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01')) +
-             (SELECT COALESCE(SUM(total_amount),0) FROM pos_sales WHERE branch_id=b.id AND sold_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01'))) AS revenue_month,
-            ((SELECT COALESCE(SUM(amount),0) FROM payments WHERE branch_id=b.id) +
-             (SELECT COALESCE(SUM(total_amount),0) FROM pos_sales WHERE branch_id=b.id)) AS revenue_total,
-            (SELECT COUNT(*) FROM attendance WHERE branch_id=b.id AND attendance_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01')) AS attendance_month,
-            (SELECT COUNT(*) FROM attendance WHERE branch_id=b.id AND attendance_date=CURDATE()) AS attendance_today
-            FROM branches b WHERE 1=1 $sc ORDER BY b.id", $sp);
-        $_SESSION[$cacheKey] = $memo;
-        $_SESSION[$cacheKey . '_ts'] = time();
+            mgr.full_name AS manager,
+            COALESCE(emp.cnt, 0) AS employees,
+            COALESCE(cst.cnt, 0) AS customers,
+            COALESCE(act.cnt, 0) AS active_members,
+            (COALESCE(pay.rev_month, 0) + COALESCE(pos.rev_month, 0)) AS revenue_month,
+            (COALESCE(pay.rev_total, 0) + COALESCE(pos.rev_total, 0)) AS revenue_total,
+            COALESCE(att.att_month, 0) AS attendance_month,
+            COALESCE(att.att_today, 0) AS attendance_today
+            FROM branches b
+            LEFT JOIN (
+                SELECT u.branch_id, MIN(u.full_name) AS full_name
+                FROM users u JOIN roles r ON r.id=u.role_id
+                WHERE r.name='branch_manager' AND u.status='active' GROUP BY u.branch_id
+            ) mgr ON mgr.branch_id = b.id
+            LEFT JOIN (SELECT branch_id, COUNT(*) AS cnt FROM employees WHERE status='active' GROUP BY branch_id) emp ON emp.branch_id = b.id
+            LEFT JOIN (SELECT registered_branch_id AS branch_id, COUNT(*) AS cnt FROM customers GROUP BY registered_branch_id) cst ON cst.branch_id = b.id
+            LEFT JOIN (
+                SELECT c.registered_branch_id AS branch_id, COUNT(DISTINCT m.customer_id) AS cnt
+                FROM memberships m JOIN customers c ON c.id=m.customer_id
+                WHERE m.status='active' AND m.end_date>=CURDATE() GROUP BY c.registered_branch_id
+            ) act ON act.branch_id = b.id
+            LEFT JOIN (
+                SELECT branch_id,
+                    SUM(CASE WHEN payment_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN amount ELSE 0 END) AS rev_month,
+                    SUM(amount) AS rev_total
+                FROM payments GROUP BY branch_id
+            ) pay ON pay.branch_id = b.id
+            LEFT JOIN (
+                SELECT branch_id,
+                    SUM(CASE WHEN sold_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN total_amount ELSE 0 END) AS rev_month,
+                    SUM(total_amount) AS rev_total
+                FROM pos_sales GROUP BY branch_id
+            ) pos ON pos.branch_id = b.id
+            LEFT JOIN (
+                SELECT branch_id,
+                    SUM(CASE WHEN attendance_date>=DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN 1 ELSE 0 END) AS att_month,
+                    SUM(CASE WHEN attendance_date=CURDATE() THEN 1 ELSE 0 END) AS att_today
+                FROM attendance GROUP BY branch_id
+            ) att ON att.branch_id = b.id
+            WHERE 1=1 $sc ORDER BY b.id", $sp);
+        DB::cacheSet($cacheKey, $memo);
         return $memo;
     }
 

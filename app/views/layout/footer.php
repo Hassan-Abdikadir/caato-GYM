@@ -74,6 +74,35 @@
   <div class="modal-body fs-6 py-4" id="confirmText"></div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-brand" id="confirmOk"><i class="bi bi-check2-circle" aria-hidden="true"></i> Yes, continue</button></div>
 </div></div></div>
+<script type="speculationrules">
+{
+  "prefetch": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": "/*index.php*" },
+          { "not": { "href_matches": "/*page=logout*" } },
+          { "not": { "href_matches": "/*page=export*" } },
+          { "not": { "href_matches": "/*format=pdf*" } },
+          { "not": { "selector_matches": "[data-confirm],[target=_blank]" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ],
+  "prerender": [
+    {
+      "where": {
+        "and": [
+          { "selector_matches": ".sidebar-nav a.nav-link, .btn-topbar-quick, .btn-topbar-cta" },
+          { "not": { "href_matches": "/*page=logout*" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
-<script src="<?= asset('js/app.min.js') ?>" defer></script>
+<script src="<?= asset('js/app.min.js') ?>?v=4.3" defer></script>
 </body></html>
