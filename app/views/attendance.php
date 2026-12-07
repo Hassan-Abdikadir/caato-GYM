@@ -64,6 +64,11 @@ foreach ($stats as $idx => $s):
           <i class="bi bi-camera-video-fill text-info me-1"></i> Live Camera QR Scanner
         </button>
       </li>
+      <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabZkAdms" type="button">
+          <i class="bi bi-hdd-network-fill text-warning me-1"></i> ZKTeco ADMS Cloud Push (<?= count($devices ?? []) ?>)
+        </button>
+      </li>
     </ul>
 
     <div class="d-flex align-items-center gap-2 pb-2">
@@ -151,6 +156,80 @@ foreach ($stats as $idx => $s):
               <p class="text-muted small mb-0">Start the camera and point it at any CAATO Membership Card QR code. The door will automatically verify payment &amp; expiry and unlock on valid match.</p>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ZKTeco ADMS / iClock Cloud Push Terminals -->
+      <div class="tab-pane fade" id="tabZkAdms">
+        <div class="row g-3 align-items-start">
+          <div class="col-lg-7">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-hdd-network-fill text-warning me-1"></i> Connected ZKTeco ADMS Door Terminals</h6>
+                <small class="text-muted">Cloud Push URL: <code>https://<?= e($_SERVER['HTTP_HOST'] ?? 'caato-gym.vercel.app') ?>/iclock/cdata</code> (Port 443)</small>
+              </div>
+              <?php if (Auth::canManageBranches()): ?>
+              <form method="post" class="d-inline">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="sync_all_devices">
+                <button class="btn btn-sm btn-outline-brand"><i class="bi bi-arrow-repeat"></i> Sync All 6 Branches Now</button>
+              </form>
+              <?php endif; ?>
+            </div>
+            <div class="table-responsive border rounded-3">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>Branch</th><th>Serial (SN)</th><th>Terminal</th><th>Last Seen</th><th class="text-end">Gate</th></tr></thead>
+                <tbody>
+                <?php foreach (($devices ?? []) as $dv):
+                  $online = !empty($dv['last_seen']) && (time() - strtotime($dv['last_seen'])) < 180;
+                ?>
+                  <tr>
+                    <td><span class="badge text-bg-dark font-monospace"><?= e($dv['branch_code']) ?></span></td>
+                    <td class="font-monospace fw-bold"><?= e($dv['sn']) ?></td>
+                    <td class="small"><?= e($dv['name']) ?></td>
+                    <td>
+                      <span class="badge text-bg-<?= $online ? 'success' : 'secondary' ?>"><?= $online ? 'Online' : 'Standby' ?></span>
+                      <small class="text-muted d-block" style="font-size:0.68rem"><?= $dv['last_seen'] ? fmt_dt($dv['last_seen']) : 'Waiting push' ?></small>
+                    </td>
+                    <td class="text-end">
+                      <form method="post" class="d-inline">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="unlock_device">
+                        <input type="hidden" name="sn" value="<?= e($dv['sn']) ?>">
+                        <button class="btn btn-sm btn-outline-success py-0 px-2" title="Remote Unlock Door"><i class="bi bi-unlock-fill"></i> Unlock</button>
+                      </form>
+                    </td>
+                  </tr>
+                <?php endforeach; if (empty($devices)): ?>
+                  <tr><td colspan="5" class="text-center text-muted py-4 small">No ZKTeco terminals registered yet. Register a device SN on the right to enable 6-branch auto-sync.</td></tr>
+                <?php endif; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <?php if (Auth::canManageBranches()): ?>
+          <div class="col-lg-5">
+            <form method="post" class="p-3 rounded-4 border bg-body-tertiary">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="save_device">
+              <h6 class="fw-bold mb-2"><i class="bi bi-plus-circle-fill text-brand me-1"></i> Register ZKTeco Device (ADMS)</h6>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1">Device Serial Number (SN) *</label>
+                <input name="sn" class="form-control form-control-sm font-monospace" required placeholder="e.g. CEXJ221060123">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1">Terminal Name *</label>
+                <input name="name" class="form-control form-control-sm" required placeholder="e.g. Branch 1 Main Turnstile">
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Assign Facility Branch *</label>
+                <select name="branch_id" class="form-select form-select-sm" required><?= opts($branches, '', 'id', 'name') ?></select>
+              </div>
+              <button class="btn btn-brand btn-sm w-100"><i class="bi bi-check2-circle"></i> Link Terminal to Cloud Push</button>
+            </form>
+          </div>
+          <?php endif; ?>
         </div>
       </div>
     </div>

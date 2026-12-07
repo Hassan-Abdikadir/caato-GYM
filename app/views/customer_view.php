@@ -139,6 +139,7 @@ page_banner(
               <?= badge($c['eff_status']) ?>
               <?= $c['status'] === 'blocked' ? badge('blocked') : '' ?>
               <span class="badge text-bg-info"><i class="bi bi-bullseye"></i> <?= e($c['fitness_goal'] ?? 'General Fitness') ?></span>
+              <span class="badge text-bg-dark border"><i class="bi bi-clock text-warning"></i> <?= e($c['shift'] ?? 'All Shifts') ?></span>
             </div>
           </div>
         </div>

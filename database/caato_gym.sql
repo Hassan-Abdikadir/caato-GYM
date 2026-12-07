@@ -105,6 +105,8 @@ CREATE TABLE customers (
   profile_picture MEDIUMTEXT NULL,
   fingerprint_id VARCHAR(100) NULL UNIQUE,
   fingerprint_enrolled TINYINT(1) NOT NULL DEFAULT 0,
+  fingerprint_template MEDIUMTEXT NULL,
+  shift VARCHAR(40) NOT NULL DEFAULT 'All Shifts',
   emergency_name VARCHAR(120) NULL,
   emergency_phone VARCHAR(30) NULL,
   fitness_goal VARCHAR(80) NULL DEFAULT 'General Fitness',
@@ -312,6 +314,46 @@ CREATE TABLE pos_sales (
   KEY idx_pos_branch (branch_id, sold_at),
   FOREIGN KEY (product_id) REFERENCES pos_products(id),
   FOREIGN KEY (branch_id) REFERENCES branches(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE biometric_devices (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  sn VARCHAR(60) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  branch_id INT UNSIGNED NOT NULL,
+  ip_address VARCHAR(45) NULL,
+  status ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  last_seen DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (branch_id) REFERENCES branches(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE device_commands (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  device_sn VARCHAR(60) NOT NULL,
+  cmd TEXT NOT NULL,
+  status ENUM('pending','sent','done','failed') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  executed_at DATETIME NULL,
+  KEY idx_dc_sn (device_sn, status)
+) ENGINE=InnoDB;
+
+CREATE TABLE cashier_shifts (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  branch_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  shift_date DATE NOT NULL,
+  membership_total DECIMAL(12,2) NOT NULL DEFAULT 0,
+  pos_total DECIMAL(12,2) NOT NULL DEFAULT 0,
+  tx_count INT UNSIGNED NOT NULL DEFAULT 0,
+  notes VARCHAR(255) NULL,
+  status ENUM('open','closed') NOT NULL DEFAULT 'open',
+  closed_by INT UNSIGNED NULL,
+  closed_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cs (branch_id, user_id, shift_date),
+  FOREIGN KEY (branch_id) REFERENCES branches(id),
+  FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
 SET FOREIGN_KEY_CHECKS=1;

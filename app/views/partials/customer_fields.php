@@ -43,7 +43,7 @@ $goals = ['General Fitness', 'Weight Loss & Fat Burn', 'Muscle Hypertrophy & Str
     <input id="fld_customer_fields_42" type="date" name="dob" max="<?= date('Y-m-d') ?>" class="form-control" value="<?= e($v['dob'] ?? $v['date_of_birth'] ?? '') ?>">
   </div>
 
-  <div class="col-md-6">
+  <div class="col-md-4">
     <label for="fld_customer_fields_47" class="form-label small fw-semibold"><i class="bi bi-bullseye text-brand me-1"></i> Primary Fitness Goal</label>
     <select id="fld_customer_fields_47" name="fitness_goal" class="form-select">
       <?php foreach ($goals as $gl): ?>
@@ -51,10 +51,18 @@ $goals = ['General Fitness', 'Weight Loss & Fat Burn', 'Muscle Hypertrophy & Str
       <?php endforeach; ?>
     </select>
   </div>
-  <div class="col-md-6">
-    <label for="fld_customer_fields_55" class="form-label small fw-semibold"><i class="bi bi-trophy-fill text-warning me-1"></i> Assigned Personal Coach <small class="text-muted">(Optional)</small></label>
+  <div class="col-md-4">
+    <label for="fld_customer_shift" class="form-label small fw-semibold"><i class="bi bi-clock-fill text-info me-1"></i> Training Shift</label>
+    <select id="fld_customer_shift" name="shift" class="form-select">
+      <?php foreach (['All Shifts', 'Morning (05:00 - 12:00)', 'Afternoon (12:00 - 17:00)', 'Evening (17:00 - 22:00)', 'Ladies Only Shift'] as $sh): ?>
+        <option value="<?= e($sh) ?>" <?= ($v['shift'] ?? 'All Shifts') === $sh ? 'selected' : '' ?>><?= e($sh) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label for="fld_customer_fields_55" class="form-label small fw-semibold"><i class="bi bi-trophy-fill text-warning me-1"></i> Personal Coach <small class="text-muted">(Optional)</small></label>
     <select id="fld_customer_fields_55" name="assigned_trainer_id" class="form-select">
-      <?= opts($trainersList, $v['assigned_trainer_id'] ?? '', 'id', 'label', '— Self-Guided / Any Floor Trainer —') ?>
+      <?= opts($trainersList, $v['assigned_trainer_id'] ?? '', 'id', 'label', '— Self-Guided / Floor Trainer —') ?>
     </select>
   </div>
 

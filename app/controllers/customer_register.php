@@ -43,6 +43,7 @@ if (is_post()) {
                 'full_name' => $name, 'phone' => $phone, 'email' => $email, 'gender' => req('gender'), 'dob' => $dob,
                 'address' => req('address'), 'emergency_name' => req('emergency_name'), 'emergency_phone' => req('emergency_phone'),
                 'fitness_goal' => req('fitness_goal', 'General Fitness'),
+                'shift' => req('shift', 'All Shifts'),
                 'medical_notes' => req('medical_notes'),
                 'assigned_trainer_id' => (int) req('assigned_trainer_id') ?: null,
                 'branch_id' => $branch, 'photo' => $photo

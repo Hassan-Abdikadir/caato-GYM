@@ -33,7 +33,7 @@ if ($sn === '.' || $sn === '/') {
 define('BASE', rtrim($sn, '/'));
 
 foreach (['helpers', 'DB', 'Auth', 'Mailer', 'Pdf', 'Xlsx'] as $f) require ROOT . "/app/core/$f.php";
-foreach (['Customer', 'Membership', 'Payment', 'Attendance', 'Report'] as $m) require ROOT . "/app/models/$m.php";
+foreach (['Customer', 'Membership', 'Payment', 'Attendance', 'Report', 'ZKTeco'] as $m) require ROOT . "/app/models/$m.php";
 
 set_exception_handler(function (Throwable $e) {
     $logDir = is_writable(ROOT . '/storage') ? (ROOT . '/storage') : sys_get_temp_dir();

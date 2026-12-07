@@ -159,7 +159,14 @@ page_banner(
         <span class="badge text-bg-secondary">Step 2 of 2</span>
       </div>
       <div class="card-body p-4 position-relative" style="z-index:2">
-        <label for="planSel" class="form-label small fw-semibold">Membership Plan</label>
+        <label for="planSel" class="form-label small fw-semibold">Quick Plan Selection</label>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          <?php foreach ($plans as $p): ?>
+            <button type="button" class="btn btn-sm btn-outline-brand quick-plan-pill" onclick="pickQuickPlan(<?= (int) $p['id'] ?>, <?= (float) $p['price'] ?>)">
+              <?= e($p['name']) ?> · <strong><?= money($p['price']) ?></strong>
+            </button>
+          <?php endforeach; ?>
+        </div>
         <select name="plan_id" id="planSel" class="form-select mb-3">
           <option value="" data-price="">No plan yet (Register profile only)</option>
           <?php foreach ($plans as $p): ?>
@@ -217,12 +224,18 @@ page_banner(
 
 <script>
 const planSel = document.getElementById('planSel'), amtEl = document.getElementById('amt');
+function pickQuickPlan(id, price) {
+  planSel.value = String(id);
+  amtEl.value = String(price);
+  const ver = document.getElementById('ver');
+  if (ver) ver.checked = true;
+}
 document.getElementById('fullBtn').onclick = () => {
   const o = planSel.selectedOptions[0];
   amtEl.value = o.dataset.price || '';
 };
 planSel.addEventListener('change', () => {
   const o = planSel.selectedOptions[0];
-  if (o && o.dataset.price && !amtEl.value) amtEl.value = o.dataset.price;
+  if (o && o.dataset.price) amtEl.value = o.dataset.price;
 });
 </script>

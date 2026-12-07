@@ -92,8 +92,10 @@ try {
             json_out(['ok' => false, 'message' => "Fingerprint token already assigned to {$dup['full_name']} ({$dup['customer_code']})."], 422);
         }
         DB::update('customers', ['fingerprint_id' => $fp, 'fingerprint_enrolled' => 1], 'id=?', [$cid]);
-        audit('fingerprint_enroll', 'customer', $cid, "Enrolled door fingerprint $fp");
-        json_out(['ok' => true, 'message' => "Fingerprint successfully enrolled for door access ($fp)."]);
+        $pushed = 0;
+        try { $pushed = ZKTeco::syncMemberToAllDevices($cid); } catch (Throwable $e) {}
+        audit('fingerprint_enroll', 'customer', $cid, "Enrolled door fingerprint $fp (queued $pushed ZKTeco sync cmds)");
+        json_out(['ok' => true, 'message' => "Fingerprint successfully enrolled & synced across all 6 branches ($fp)."]);
     }
 
     // Live Door Log

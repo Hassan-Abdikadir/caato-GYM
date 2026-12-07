@@ -172,7 +172,7 @@ page_banner(
           </td>
           <td>
             <div class="text-nowrap small fw-semibold"><i class="bi bi-telephone me-1 text-muted"></i><?= e($r['phone']) ?></div>
-            <small class="text-muted d-block text-truncate" style="max-width:170px"><i class="bi bi-bullseye text-brand me-1"></i><?= e($r['fitness_goal'] ?? 'General Fitness') ?></small>
+            <small class="text-muted d-block text-truncate" style="max-width:190px"><i class="bi bi-clock text-info me-1"></i><?= e($r['shift'] ?? 'All Shifts') ?></small>
           </td>
           <td>
             <span class="small fw-semibold"><i class="bi bi-geo-alt-fill text-danger me-1"></i><?= e(short_branch($r['reg_branch'])) ?></span>

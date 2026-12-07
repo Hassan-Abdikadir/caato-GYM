@@ -225,6 +225,8 @@ CREATE TABLE IF NOT EXISTS customers (
   profile_picture TEXT NULL,
   fingerprint_id TEXT NULL UNIQUE,
   fingerprint_enrolled INTEGER NOT NULL DEFAULT 0,
+  fingerprint_template TEXT NULL,
+  shift TEXT NOT NULL DEFAULT 'All Shifts',
   emergency_name TEXT NULL,
   emergency_phone TEXT NULL,
   fitness_goal TEXT NULL DEFAULT 'General Fitness',
@@ -398,6 +400,42 @@ CREATE TABLE IF NOT EXISTS pos_sales (
   reference TEXT NULL,
   sold_at DATETIME NOT NULL,
   sold_by INTEGER NULL
+);
+
+CREATE TABLE IF NOT EXISTS biometric_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sn TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  branch_id INTEGER NOT NULL,
+  ip_address TEXT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  last_seen DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS device_commands (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_sn TEXT NOT NULL,
+  cmd TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  executed_at DATETIME NULL
+);
+
+CREATE TABLE IF NOT EXISTS cashier_shifts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  branch_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  shift_date TEXT NOT NULL,
+  membership_total REAL NOT NULL DEFAULT 0,
+  pos_total REAL NOT NULL DEFAULT 0,
+  tx_count INTEGER NOT NULL DEFAULT 0,
+  notes TEXT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  closed_by INTEGER NULL,
+  closed_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (branch_id, user_id, shift_date)
 );
 
 INSERT OR IGNORE INTO roles (name,label) VALUES

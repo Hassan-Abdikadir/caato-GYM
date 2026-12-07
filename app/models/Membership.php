@@ -62,6 +62,7 @@ final class Membership
             $st = ($m['status'] === 'expired' && $end >= date('Y-m-d')) ? 'active' : $m['status'];
             DB::update('memberships', ['end_date' => $end, 'status' => $st], 'id=?', [$id]);
             audit('membership_extend', 'membership', $id, "+$days days, new expiry $end");
+            try { ZKTeco::syncMemberToAllDevices((int) $m['customer_id']); } catch (Throwable $e) {}
         });
     }
 
@@ -72,6 +73,7 @@ final class Membership
             if ($m['status'] !== 'active') throw new RuntimeException('Only active memberships can be suspended.');
             DB::update('memberships', ['status' => 'suspended', 'suspended_on' => date('Y-m-d')], 'id=?', [$id]);
             audit('membership_suspend', 'membership', $id);
+            try { ZKTeco::syncMemberToAllDevices((int) $m['customer_id']); } catch (Throwable $e) {}
         });
     }
 
@@ -84,6 +86,7 @@ final class Membership
             $end = date('Y-m-d', strtotime($m['end_date'] . " +$lost days"));
             DB::update('memberships', ['status' => $m['payment_status'] === 'paid' ? 'active' : 'pending', 'end_date' => $end, 'suspended_on' => null], 'id=?', [$id]);
             audit('membership_activate', 'membership', $id, "Resumed, +$lost days added");
+            try { ZKTeco::syncMemberToAllDevices((int) $m['customer_id']); } catch (Throwable $e) {}
         });
     }
 

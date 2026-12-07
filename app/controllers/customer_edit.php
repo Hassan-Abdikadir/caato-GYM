@@ -17,6 +17,7 @@ if (is_post()) {
             'date_of_birth' => req('dob') ?: null, 'address' => req('address') ?: null,
             'emergency_name' => req('emergency_name') ?: null, 'emergency_phone' => req('emergency_phone') ?: null,
             'fitness_goal' => req('fitness_goal', 'General Fitness'),
+            'shift' => req('shift', 'All Shifts'),
             'medical_notes' => req('medical_notes') ?: null,
             'assigned_trainer_id' => (int) req('assigned_trainer_id') ?: null,
         ];

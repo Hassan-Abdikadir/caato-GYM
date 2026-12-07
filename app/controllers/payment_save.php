@@ -5,6 +5,9 @@ $mid = (int) req('membership_id');
 try {
     if (!req('verified')) throw new RuntimeException('Confirm that the payment was received and verified.');
     $branch = Auth::resolveBranch(req('branch_id'));
+    if (DB::val("SELECT status FROM cashier_shifts WHERE branch_id=? AND user_id=? AND shift_date=CURDATE() LIMIT 1", [$branch, Auth::id()]) === 'closed') {
+        throw new RuntimeException('Shift Locked: Your cash shift for today at this branch has already been closed and locked by Management.');
+    }
     $pid = Payment::record($mid, (float) req('amount'), (int) req('method_id'), $branch, req('reference'), req('notes'));
     flash('success', 'Payment recorded.');
     redirect('receipt', ['id' => $pid]);

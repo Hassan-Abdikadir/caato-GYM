@@ -64,6 +64,7 @@ final class Customer
             'registered_branch_id' => $d['branch_id'], 'registration_date' => date('Y-m-d'), 'created_by' => Auth::id(),
         ];
         if (array_key_exists('fitness_goal', $d)) $row['fitness_goal'] = $d['fitness_goal'] ?: 'General Fitness';
+        if (array_key_exists('shift', $d)) $row['shift'] = $d['shift'] ?: 'All Shifts';
         if (array_key_exists('medical_notes', $d)) $row['medical_notes'] = $d['medical_notes'] ?: null;
         if (array_key_exists('assigned_trainer_id', $d)) $row['assigned_trainer_id'] = $d['assigned_trainer_id'] ? (int) $d['assigned_trainer_id'] : null;
         $id = DB::insert('customers', $row);

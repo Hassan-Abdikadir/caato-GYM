@@ -43,6 +43,9 @@ final class Payment
             if ($full && (int) $ms['prev_cnt'] > 0)
                 notify('membership_renewal', 'Membership renewed', "{$ms['cust_name']} ({$ms['cust_code']}) renewed {$ms['plan_name']}", $branchId, (int) $ms['customer_id']);
             audit('payment_record', 'payment', $pid, money($amount) . " via {$ms['method_name']} for membership #$membershipId");
+            if ($full) {
+                try { ZKTeco::syncMemberToAllDevices((int) $ms['customer_id']); } catch (Throwable $e) {}
+            }
             return $pid;
         });
     }

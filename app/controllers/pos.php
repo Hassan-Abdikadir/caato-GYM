@@ -15,6 +15,9 @@ if (is_post()) {
             $qty = max(1, (int) req('qty', 1));
             $methodId = (int) req('method_id');
             $branchId = Auth::resolveBranch(req('branch_id'));
+            if (DB::val("SELECT status FROM cashier_shifts WHERE branch_id=? AND user_id=? AND shift_date=CURDATE() LIMIT 1", [$branchId, Auth::id()]) === 'closed') {
+                throw new RuntimeException('Shift Locked: Your POS/Cash shift for today has been closed and locked by Management.');
+            }
             $ref = trim(req('reference'));
 
             $prod = DB::one("SELECT * FROM pos_products WHERE id=? AND status='active'", [$pid]);
@@ -66,8 +69,11 @@ if (is_post()) {
             $sid = (int) req('id');
             $s = DB::one('SELECT * FROM pos_sales WHERE id=?', [$sid]);
             if ($s) {
-                if (!Auth::isSuper() && (int) $s['branch_id'] !== (int) Auth::branchId()) {
+                if (!Auth::canManageBranches() && (int) $s['branch_id'] !== (int) Auth::branchId()) {
                     throw new RuntimeException('You can only void POS sales from your own branch.');
+                }
+                if (DB::val("SELECT status FROM cashier_shifts WHERE branch_id=? AND user_id=? AND shift_date=? LIMIT 1", [$s['branch_id'], $s['sold_by'], date('Y-m-d', strtotime($s['sold_at']))]) === 'closed') {
+                    throw new RuntimeException('Cannot void this sale: the cashier shift for that day is already closed and locked.');
                 }
                 DB::exec('UPDATE pos_products SET stock_qty = stock_qty + ? WHERE id=?', [$s['qty'], $s['product_id']]);
                 DB::exec('DELETE FROM pos_sales WHERE id=?', [$sid]);

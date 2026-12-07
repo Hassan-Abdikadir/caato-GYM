@@ -89,9 +89,110 @@ page_banner(
       <i class="bi bi-exclamation-octagon-fill text-warning me-1"></i> Outstanding Balances &amp; Unpaid
     </a>
   </li>
+  <li class="nav-item">
+    <a class="nav-link <?= $tab === 'reconcile' ? 'active' : '' ?>" href="<?= url('payments', ['tab' => 'reconcile']) ?>">
+      <i class="bi bi-safe2-fill text-success me-1"></i> Cashier Audit &amp; Shift Closing
+    </a>
+  </li>
 </ul>
 
-<?php if ($tab === 'pending'): ?>
+<?php if ($tab === 'reconcile'): ?>
+<div class="card card-bento-panel mb-4 shadow-sm">
+  <i class="bi bi-safe2-fill panel-watermark"></i>
+  <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index:1">
+    <div>
+      <div class="fw-bold fs-6"><i class="bi bi-shield-lock-fill text-success me-1"></i> Daily Cashier Audit &amp; Shift Reconciliation (<?= fmt_date($shiftDate) ?>)</div>
+      <small class="text-muted">Inspect every receptionist/cashier's exact collections per branch and lock the day to prevent any edits or voids.</small>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+      <input type="hidden" name="page" value="payments">
+      <input type="hidden" name="tab" value="reconcile">
+      <input type="date" name="shift_date" value="<?= e($shiftDate) ?>" class="form-control form-control-sm" style="width:auto">
+      <?php if (Auth::canManageBranches()): ?>
+        <select name="branch" class="form-select form-select-sm" style="width:auto">
+          <?= opts(branch_list(false), $br, 'id', 'name', 'All Branches') ?>
+        </select>
+      <?php endif; ?>
+      <button class="btn btn-sm btn-brand"><i class="bi bi-funnel-fill"></i> Load Shift</button>
+    </form>
+  </div>
+</div>
+
+<div class="card card-bento-panel shadow-sm">
+  <i class="bi bi-person-check-fill panel-watermark"></i>
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <span class="panel-hdr-ico emerald"><i class="bi bi-person-check-fill"></i></span>
+      <span>Cashier Breakdown — <?= fmt_date($shiftDate) ?></span>
+    </div>
+    <span class="badge text-bg-success fs-6">Day Total: <?= money($sum) ?> (<?= (int) ($totTx ?? 0) ?> txns)</span>
+  </div>
+  <div class="table-responsive position-relative" style="z-index:2">
+    <table class="table table-hover table-pro-matrix align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-3">Cashier / Staff</th>
+          <th>Branch</th>
+          <th>Memberships</th>
+          <th>POS Bar</th>
+          <th>Total Collected</th>
+          <th>Txns</th>
+          <th>Shift Status</th>
+          <th class="pe-3 text-end">Reconcile &amp; Lock</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach (($cashiers ?? []) as $cs):
+        $cTot = (float) $cs['ms_amt'] + (float) $cs['pos_amt'];
+        $cTx  = (int) $cs['ms_cnt'] + (int) $cs['pos_cnt'];
+        $isClosed = ($cs['shift_status'] ?? '') === 'closed';
+      ?>
+        <tr>
+          <td class="ps-3">
+            <div class="fw-bold"><?= e($cs['full_name']) ?></div>
+            <small class="text-muted font-monospace"><?= e($cs['username']) ?> · <?= e($cs['role_label']) ?></small>
+          </td>
+          <td><span class="badge text-bg-dark font-monospace"><?= e($cs['branch_code']) ?></span> <small><?= e(short_branch($cs['branch_name'])) ?></small></td>
+          <td><?= money($cs['ms_amt']) ?> <small class="text-muted">(<?= (int) $cs['ms_cnt'] ?>)</small></td>
+          <td><?= money($cs['pos_amt']) ?> <small class="text-muted">(<?= (int) $cs['pos_cnt'] ?>)</small></td>
+          <td><strong class="text-success fs-6"><?= money($cTot) ?></strong></td>
+          <td><span class="badge text-bg-light border"><?= $cTx ?></span></td>
+          <td>
+            <?php if ($isClosed): ?>
+              <span class="badge text-bg-success"><i class="bi bi-lock-fill me-1"></i>Closed &amp; Locked</span>
+              <small class="d-block text-muted" style="font-size:0.68rem">by <?= e($cs['closed_by_name'] ?: 'Manager') ?></small>
+            <?php else: ?>
+              <span class="badge text-bg-warning"><i class="bi bi-unlock-fill me-1"></i>Open Shift</span>
+            <?php endif; ?>
+          </td>
+          <td class="pe-3 text-end">
+            <?php if (!$isClosed && (Auth::canManageBranches() || Auth::role() === 'accountant')): ?>
+              <form method="post" class="d-inline">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="close_shift">
+                <input type="hidden" name="user_id" value="<?= (int) $cs['user_id'] ?>">
+                <input type="hidden" name="branch_id" value="<?= (int) $cs['branch_id'] ?>">
+                <input type="hidden" name="shift_date" value="<?= e($shiftDate) ?>">
+                <button class="btn btn-sm btn-brand" data-confirm="Close and LOCK <?= e($cs['full_name']) ?>'s shift for <?= e($shiftDate) ?> (<?= e(money($cTot)) ?>)? Once locked, no payments or POS sales can be altered for this shift.">
+                  <i class="bi bi-lock-fill"></i> Close &amp; Lock Shift
+                </button>
+              </form>
+            <?php elseif ($isClosed): ?>
+              <span class="text-muted small"><i class="bi bi-shield-check text-success"></i> Reconciled</span>
+            <?php else: ?>
+              <span class="text-muted small">Manager Only</span>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; if (empty($cashiers)): ?>
+        <tr><td colspan="8" class="text-center text-muted py-4">No cashier transactions found for <?= fmt_date($shiftDate) ?>.</td></tr>
+      <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<?php elseif ($tab === 'pending'): ?>
 <div class="card card-bento-panel mb-4 shadow-sm">
   <i class="bi bi-exclamation-triangle-fill panel-watermark"></i>
   <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index:1">

@@ -20,6 +20,10 @@
       "status": 403
     },
     {
+      "src": "/iclock(/.*)?",
+      "dest": "/api/iclock.php"
+    },
+    {
       "src": "/robots\\.txt",
       "headers": {
         "Content-Type": "text/plain; charset=utf-8",
