@@ -8,13 +8,16 @@ ini_set('display_errors', cfg('debug') ? '1' : '0');
 error_reporting(E_ALL);
 
 if (!headers_sent()) {
+    @header_remove('X-Powered-By');
     if (PHP_SAPI !== 'cli' && extension_loaded('zlib') && !ini_get('zlib.output_compression') && stripos($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip') !== false) {
         @ob_start('ob_gzhandler');
     }
     header('X-Frame-Options: SAMEORIGIN');
     header('X-Content-Type-Options: nosniff');
+    header('X-Permitted-Cross-Domain-Policies: none');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');
+    header("Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
     if (!empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }

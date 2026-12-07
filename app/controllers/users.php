@@ -23,7 +23,7 @@ if (is_post()) {
         $status = req('status') === 'inactive' ? 'inactive' : 'active';
         if ($id === Auth::id() && ($status === 'inactive' || $role !== 'super_admin')) throw new RuntimeException('You cannot deactivate or demote your own account.');
         $d = ['full_name' => req('full_name'), 'username' => $un, 'email' => req('email') ?: null, 'role_id' => $roleId, 'branch_id' => $branch, 'status' => $status];
-        if ($pw !== '') { if (strlen($pw) < 8) throw new RuntimeException('Password must be at least 8 characters.'); $d['password_hash'] = password_hash($pw, PASSWORD_DEFAULT); $d['failed_attempts'] = 0; $d['locked_until'] = null; }
+        if ($pw !== '') { Auth::validatePasswordStrength($pw); $d['password_hash'] = password_hash($pw, PASSWORD_DEFAULT); $d['failed_attempts'] = 0; $d['locked_until'] = null; }
         if ($id) DB::update('users', $d, 'id=?', [$id]);
         else { if ($pw === '') throw new RuntimeException('Set a password for the new user.'); $id = DB::insert('users', $d); }
         audit('user_save', 'user', $id, "$un ($role)"); flash('success', 'User saved.');

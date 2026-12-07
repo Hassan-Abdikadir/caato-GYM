@@ -5,3 +5,5 @@ storage/*.sqlite*
 .DS_Store
 Thumbs.db
 Training Videos/
+config/secrets.php
+storage/backups/

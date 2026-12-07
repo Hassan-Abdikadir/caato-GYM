@@ -36,7 +36,7 @@ if (is_post()) {
                 } elseif (req('create_login')) {
                     $un = strtolower(req('username')); $pw = (string) ($_POST['password'] ?? '');
                     if (!preg_match('/^[a-z0-9._-]{3,50}$/', $un)) throw new RuntimeException('Username must be 3–50 letters/numbers.');
-                    if (strlen($pw) < 8) throw new RuntimeException('Password must be at least 8 characters.');
+                    Auth::validatePasswordStrength($pw);
                     if (DB::val('SELECT id FROM users WHERE username=?', [$un])) throw new RuntimeException('That username is taken.');
                     $uid = DB::insert('users', ['full_name' => $d['full_name'], 'username' => $un, 'email' => $d['email'], 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'role_id' => $roleId, 'branch_id' => $branch]);
                     DB::update('employees', ['user_id' => $uid], 'id=?', [$id]);

@@ -49,7 +49,7 @@ final class Payment
 
     public static function receipt(int $id): ?array
     {
-        return DB::one("SELECT p.*, c.full_name, c.customer_code, c.phone, b.name AS branch_name, pm.name AS method_name,
+        return DB::one("SELECT p.*, c.full_name, c.customer_code, c.phone, c.registered_branch_id, b.name AS branch_name, pm.name AS method_name,
                         m.price, m.amount_paid, m.start_date, m.end_date, m.status AS ms_status, m.payment_status, pl.name AS plan_name, u.full_name AS received_name
                         FROM payments p JOIN customers c ON c.id=p.customer_id JOIN branches b ON b.id=p.branch_id
                         JOIN payment_methods pm ON pm.id=p.method_id JOIN memberships m ON m.id=p.membership_id

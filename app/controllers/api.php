@@ -133,14 +133,16 @@ try {
         if (!Auth::check()) json_out(['ok' => false, 'message' => 'Not signed in.'], 401);
         $old = (string) ($_POST['old_password'] ?? '');
         $new = (string) ($_POST['new_password'] ?? '');
-        if (strlen($new) < 8) json_out(['ok' => false, 'message' => 'New password must be at least 8 characters.'], 422);
+        Auth::validatePasswordStrength($new);
         $u = DB::one('SELECT id, password_hash FROM users WHERE id=?', [Auth::id()]);
         if (!$u || !password_verify($old, $u['password_hash'])) {
             json_out(['ok' => false, 'message' => 'Current password is incorrect.'], 422);
         }
-        DB::update('users', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id=?', [Auth::id()]);
-        audit('password_change', 'user', Auth::id(), 'Self password update');
-        json_out(['ok' => true, 'message' => 'Password updated successfully!']);
+        $newHash = password_hash($new, PASSWORD_DEFAULT);
+        DB::update('users', ['password_hash' => $newHash], 'id=?', [Auth::id()]);
+        Auth::refreshAuthCookie($newHash);
+        audit('password_change', 'user', Auth::id(), 'Self password update (other sessions revoked)');
+        json_out(['ok' => true, 'message' => 'Password updated & all other sessions revoked!']);
     }
 
     // Real-Time Notifications & Auto-Expiry Sync Polling Endpoint

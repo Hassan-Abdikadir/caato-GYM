@@ -22,6 +22,7 @@ $navGroups = [
         ['employees', 'Staff & Workforce', 'bi-person-badge-fill', 'employees.manage', ''],
         ['reports', 'Reports & Analytics', 'bi-graph-up-arrow', 'reports.view', ''],
         ['users', 'Access & RBAC Users', 'bi-shield-lock-fill', 'users.manage', ''],
+        ['backups', 'Security & Backups', 'bi-database-fill-lock', 'settings.manage', 'VAULT'],
         ['settings', 'System Settings', 'bi-sliders', 'settings.manage', ''],
     ],
     'HELP & TRAINING' => [

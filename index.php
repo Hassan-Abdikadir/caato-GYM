@@ -11,6 +11,10 @@ if ($rawPage === null && !Auth::check()) {
 define('PAGE', $page);
 if ($page !== 'login') {
     if (!Auth::check()) redirect('login');
+    if (!headers_sent()) {
+        header('Cache-Control: private, no-store, no-cache, must-revalidate');
+        header('Pragma: no-cache');
+    }
 }
 if (is_post()) {
     csrf_check();

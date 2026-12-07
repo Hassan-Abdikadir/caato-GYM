@@ -5,7 +5,7 @@ page_banner(
   'System',
   'Settings',
   'Configure CAATO FITNESS GYM brand profile, EVC Plus / Salaam Bank / E-Dahab channels, SMTP mail gateway & audit logs.',
-  '',
+  '<a href="' . url('backups') . '" class="btn btn-brand btn-sm px-3 py-2"><i class="bi bi-database-fill-lock me-1"></i> Encrypted Backup Vault</a>',
   [
     [count($methods), 'Pay Channels', 'warning'],
     ['CAATO v4.0', 'Cloud OS', 'success'],
@@ -128,8 +128,8 @@ page_banner(
       <input id="fld_settings_127" name="wa_instance_id" value="<?= e(setting('wa_instance_id')) ?>" class="form-control font-monospace" placeholder="e.g. instance12345">
     </div>
     <div class="col-6">
-      <label for="fld_settings_131" class="form-label small fw-semibold"><i class="bi bi-key-fill text-warning me-1"></i> WhatsApp Cloud API Token <small class="text-muted">(Optional)</small></label>
-      <input id="fld_settings_131" name="wa_api_token" value="<?= e(setting('wa_api_token')) ?>" class="form-control font-monospace" placeholder="UltraMsg or Webhook Bearer token">
+      <label for="fld_settings_131" class="form-label small fw-semibold"><i class="bi bi-key-fill text-warning me-1"></i> WhatsApp Cloud API Token <small class="text-muted">(<?= setting('wa_api_token') !== '' ? 'Protected · leave blank to keep' : 'Optional' ?>)</small></label>
+      <input id="fld_settings_131" type="password" name="wa_api_token" value="" autocomplete="new-password" class="form-control font-monospace" placeholder="<?= setting('wa_api_token') !== '' ? '•••••••••••••••• (Encrypted/Hidden)' : 'UltraMsg or Webhook Bearer token' ?>">
     </div>
     <div class="col-12">
       <label for="fld_settings_135" class="form-label small fw-semibold">Custom WhatsApp / SMS Webhook URL <small class="text-muted">(Optional — auto-dispatches to customer phone on 5-day &amp; expiry)</small></label>

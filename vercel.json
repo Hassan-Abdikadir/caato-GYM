@@ -8,7 +8,11 @@
   },
   "routes": [
     {
-      "src": "/(config|database|storage|app)(/.*)?",
+      "src": "/(config|database|storage|app|\\.git)(/.*)?",
+      "status": 403
+    },
+    {
+      "src": "/.*\\.(sql|bat|md|log|sqlite|env)$",
       "status": 403
     },
     {

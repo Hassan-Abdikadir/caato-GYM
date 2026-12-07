@@ -5,7 +5,9 @@ if (is_post()) {
         if (req('action') === 'delete_log') {
             Auth::need('attendance.checkin');
             $id = (int) req('id');
-            DB::exec('DELETE FROM attendance WHERE id=?', [$id]);
+            [$dsc, $dsp] = scope_branch('branch_id');
+            $deleted = DB::exec('DELETE FROM attendance WHERE id=?' . $dsc, array_merge([$id], $dsp));
+            if (!$deleted) throw new RuntimeException('Attendance record not found or belongs to another branch.');
             audit('attendance_delete', 'attendance', $id); flash('success', 'Attendance log deleted.');
             redirect('attendance');
         }

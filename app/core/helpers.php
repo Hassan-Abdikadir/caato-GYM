@@ -82,11 +82,22 @@ function short_branch(?string $name): string
     return trim($s) !== '' ? trim($s) : (string) $name;
 }
 
+function client_ip(): string
+{
+    foreach (['HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'] as $hdr) {
+        if (!empty($_SERVER[$hdr])) {
+            $first = trim(explode(',', (string) $_SERVER[$hdr])[0]);
+            if (filter_var($first, FILTER_VALIDATE_IP)) return $first;
+        }
+    }
+    return '0.0.0.0';
+}
+
 function audit(string $action, string $entity = '', $id = null, string $details = ''): void
 {
     static $queue = [];
     static $registered = false;
-    $queue[] = [Auth::id(), Auth::branchId(), $action, $entity ?: null, $id, mb_substr($details, 0, 500), $_SERVER['REMOTE_ADDR'] ?? ''];
+    $queue[] = [Auth::id(), Auth::branchId(), $action, $entity ?: null, $id, mb_substr($details, 0, 500), client_ip()];
     if (!$registered) {
         $registered = true;
         register_shutdown_function(function () use (&$queue) {

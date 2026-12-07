@@ -2,6 +2,11 @@
 Auth::need('payments.view');
 $r = Payment::receipt((int) req('id'));
 if (!$r) { flash('error', 'Receipt not found.'); redirect('payments'); }
+if (!Auth::canManageBranches() && (int) $r['branch_id'] !== (int) Auth::branchId() && (int) ($r['registered_branch_id'] ?? 0) !== (int) Auth::branchId()) {
+    http_response_code(403);
+    render('errors/403');
+    exit;
+}
 if (req('format') === 'pdf') {
     $pdf = new Pdf(false);
     $pdf->header('Payment Receipt', $r['receipt_no']);

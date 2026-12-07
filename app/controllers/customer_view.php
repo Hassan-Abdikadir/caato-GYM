@@ -6,6 +6,9 @@ if (!$c) { flash('error', 'Customer not found.'); redirect('customers'); }
 
 if (is_post()) {
     try {
+        if (!Auth::can('customers.edit') && Auth::role() !== 'trainer') {
+            throw new RuntimeException('Permission denied: you are not authorized to modify athlete records.');
+        }
         $act = req('action');
         if ($act === 'add_metric') {
             $w = (float) req('weight_kg');
