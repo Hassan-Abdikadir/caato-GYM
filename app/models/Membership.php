@@ -25,7 +25,7 @@ final class Membership
     }
 
     /** Creates a PENDING membership. It only becomes active once the full payment is recorded. */
-    public static function create(int $customerId, int $planId, int $branchId, ?string $start = null, ?array $newCust = null): int
+    public static function create(int $customerId, int $planId, int $branchId, ?string $start = null, ?array $newCust = null, ?string $customEnd = null, ?float $customPrice = null): int
     {
         $plan = DB::one("SELECT * FROM membership_plans WHERE id=? AND status='active'", [$planId]);
         if (!$plan) throw new RuntimeException('Please choose an active membership plan.');
@@ -34,14 +34,21 @@ final class Membership
         $start = $start ?: ($newCust ? date('Y-m-d') : self::nextStart($customerId));
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) || !strtotime($start)) throw new RuntimeException('Invalid start date.');
         if ($start < date('Y-m-d')) throw new RuntimeException('Membership start date cannot be in the past. Taariikhdii hore ee la soo dhaafey lama ogola (Select today or a future date).');
-        $end = date('Y-m-d', strtotime($start . ' +' . ((int) $plan['duration_days'] - 1) . ' days'));
+        if ($customEnd !== null && $customEnd !== '') {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $customEnd) || !strtotime($customEnd)) throw new RuntimeException('Invalid end date.');
+            if ($customEnd < $start) throw new RuntimeException('End date cannot be earlier than today.');
+            $end = $customEnd;
+        } else {
+            $end = date('Y-m-d', strtotime($start . ' +' . ((int) $plan['duration_days'] - 1) . ' days'));
+        }
+        $price = ($customPrice !== null && $customPrice > 0) ? $customPrice : (float) $plan['price'];
         $id = DB::insert('memberships', [
             'customer_id' => $customerId, 'plan_id' => $planId, 'branch_id' => $branchId, 'start_date' => $start, 'end_date' => $end,
-            'price' => $plan['price'], 'created_by' => Auth::id(),
+            'price' => $price, 'created_by' => Auth::id(),
         ]);
         $c = $newCust ?: DB::one('SELECT full_name, customer_code, registered_branch_id FROM customers WHERE id=?', [$customerId]);
-        notify('payment_pending', 'Payment pending', "{$c['full_name']} ({$c['customer_code']}) – {$plan['name']} plan awaiting payment of " . money($plan['price']), $branchId, $customerId, 'pend-' . $id);
-        audit('membership_create', 'membership', $id, "Plan {$plan['name']} for customer #$customerId");
+        notify('payment_pending', 'Payment pending', "{$c['full_name']} ({$c['customer_code']}) – {$plan['name']} plan awaiting payment of " . money($price), $branchId, $customerId, 'pend-' . $id);
+        audit('membership_create', 'membership', $id, "Plan {$plan['name']} for customer #$customerId (end $end)");
         return $id;
     }
 

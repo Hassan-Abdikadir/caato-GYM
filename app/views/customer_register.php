@@ -1,241 +1,174 @@
 <?php
-page_banner(
-  'UNIVERSAL 6-BRANCH PASS · NEW MEMBER ONBOARDING',
-  'Register',
-  'New Member',
-  'Enroll a new athlete once — instantly synchronized with biometric door access, digital PVC card & all 6 CAATO facilities.',
-  '<a href="' . url('customers') . '" class="btn btn-sm px-3 py-2" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2)"><i class="bi bi-arrow-left"></i> Member Directory</a>',
-  [
-    [count($plans), 'Active Plans', 'warning'],
-    [count($methods), 'Pay Channels', 'success'],
-    ['6 Branches', 'Universal Pass', 'info'],
-  ]
-);
+$branches = Auth::canBranch() ? Auth::branches() : [];
+$defaultMethodId = (int) ($v['method_id'] ?? ($methods[0]['id'] ?? 0));
+$defaultGender = $v['gender'] ?? 'male';
+$defaultShift = $v['shift'] ?? 'Subax';
+$defaultEnd = $v['date_end'] ?? date('Y-m-d', strtotime('+30 days'));
 ?>
-
-<!-- 3D Holographic Front-Desk Onboarding Workflow Strip -->
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="card stat stat-pro brand h-100">
-      <div class="stat-glow-orb"></div>
-      <i class="bi bi-person-bounding-box stat-watermark"></i>
-      <div class="stat-top">
-        <div class="ico"><i class="bi bi-person-bounding-box"></i></div>
-        <div class="stat-meta-right">
-          <span class="stat-pill"><span class="stat-dot"></span> Step 01</span>
-        </div>
-      </div>
-      <div class="stat-body">
-        <div class="num fs-4">Identity &amp; Biometrics</div>
-        <div class="stat-title">PHOTO · FINGERPRINT · COACH</div>
-      </div>
-      <div class="stat-foot">
-        <span class="stat-sub"><i class="bi bi-camera-video-fill"></i> Live webcam &amp; USB biometric token</span>
-        <div class="stat-spark"><div class="stat-spark-fill" style="width:100%"></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card stat stat-pro emerald h-100">
-      <div class="stat-glow-orb"></div>
-      <i class="bi bi-award-fill stat-watermark"></i>
-      <div class="stat-top">
-        <div class="ico"><i class="bi bi-award-fill"></i></div>
-        <div class="stat-meta-right">
-          <span class="stat-pill"><span class="stat-dot"></span> Step 02</span>
-        </div>
-      </div>
-      <div class="stat-body">
-        <div class="num fs-4">Plan &amp; Checkout</div>
-        <div class="stat-title">EVC PLUS · SALAAM · E-DAHAB</div>
-      </div>
-      <div class="stat-foot">
-        <span class="stat-sub"><i class="bi bi-shield-check"></i> Instant receipt &amp; gate activation</span>
-        <div class="stat-spark"><div class="stat-spark-fill" style="width:90%"></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card stat stat-pro cyan h-100">
-      <div class="stat-glow-orb"></div>
-      <i class="bi bi-person-vcard-fill stat-watermark"></i>
-      <div class="stat-top">
-        <div class="ico"><i class="bi bi-person-vcard-fill"></i></div>
-        <div class="stat-meta-right">
-          <span class="stat-pill"><span class="stat-dot"></span> Step 03</span>
-        </div>
-      </div>
-      <div class="stat-body">
-        <div class="num fs-4">Digital PVC &amp; QR</div>
-        <div class="stat-title">6-BRANCH TURNSTILE CLEARANCE</div>
-      </div>
-      <div class="stat-foot">
-        <span class="stat-sub"><i class="bi bi-qr-code-scan"></i> Printable ID card &amp; WhatsApp welcome</span>
-        <div class="stat-spark"><div class="stat-spark-fill" style="width:95%"></div></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<form method="post" enctype="multipart/form-data">
-<?= csrf_field() ?>
-<div class="row g-3">
-  <div class="col-lg-7">
-    <div class="card card-bento-panel shadow-sm h-100">
+<div class="row justify-content-center">
+  <div class="col-12 col-md-9 col-lg-7 col-xl-6">
+    <div class="card card-bento-panel shadow-lg border-0 overflow-hidden" style="background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(19,27,46,0.98)); border: 1px solid rgba(255,87,34,0.22) !important;">
       <i class="bi bi-person-plus-fill panel-watermark"></i>
-      <div class="card-header">
-        <div class="d-flex align-items-center gap-2">
-          <span class="panel-hdr-ico brand"><i class="bi bi-person-lines-fill"></i></span>
+
+      <!-- Header Bar in CAATO OS Brand Style -->
+      <div class="card-header d-flex align-items-center justify-content-between py-3 px-4" style="background: linear-gradient(90deg, rgba(255,87,34,0.16), rgba(225,29,72,0.08), transparent); border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:42px;height:42px;background:linear-gradient(135deg,#ff5722,#e11d48);box-shadow:0 6px 16px rgba(255,87,34,0.35);">
+            <i class="bi bi-person-plus-fill text-white fs-5"></i>
+          </div>
           <div>
-            <div class="lh-1">Personal, Biometric &amp; Athletic Profile</div>
-            <small class="text-muted fw-normal" style="font-size:0.71rem;font-family:'Outfit'">Identity, Fingerprint Token, Personal Coach &amp; Webcam Capture</small>
+            <h5 class="mb-0 fw-bold text-white" style="font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;font-size:1.35rem;">
+              Registration <span style="color:#ff5722;">Modal</span>
+            </h5>
+            <div class="small text-muted">6-Branch Unified Member &amp; Biometric Enrollment</div>
           </div>
         </div>
-        <span class="badge text-bg-secondary">Step 1 of 2</span>
+        <a href="<?= url('customers') ?>" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:32px;height:32px;padding:0;display:grid;place-items:center;" title="Close">
+          <i class="bi bi-x-lg"></i>
+        </a>
       </div>
-      <div class="card-body p-4 position-relative" style="z-index:2">
-        <?php if (Auth::isSuper()): ?>
+
+      <form method="post" class="card-body p-4">
+        <?= csrf_field() ?>
+
+        <?php if (Auth::canBranch()): ?>
           <div class="mb-3">
-            <label for="fld_customer_register_99" class="form-label fw-semibold small text-muted text-uppercase">Registering Facility Branch *</label>
-            <select id="fld_customer_register_99" name="branch_id" class="form-select" required>
-              <?= opts(branch_list(), $v['branch_id'] ?? '', 'id', 'name', 'Select branch facility…') ?>
+            <label class="form-label small fw-semibold text-uppercase text-muted mb-1">Home Branch</label>
+            <select name="branch_id" class="form-select bg-dark text-white border-secondary border-opacity-50">
+              <?php foreach ($branches as $b): ?>
+                <option value="<?= $b['id'] ?>" <?= (int) ($v['branch_id'] ?? Auth::branchId()) === (int) $b['id'] ? 'selected' : '' ?>><?= e($b['name']) ?></option>
+              <?php endforeach; ?>
             </select>
           </div>
-        <?php else: ?>
-          <div class="alert alert-light border py-2 small mb-3 d-flex align-items-center gap-2">
-            <i class="bi bi-geo-alt-fill text-danger fs-5"></i>
-            <div>Registering at Home Facility: <strong><?= e(short_branch(Auth::user()['branch_name'])) ?></strong></div>
-          </div>
         <?php endif; ?>
-        <?php include ROOT . '/app/views/partials/customer_fields.php'; ?>
-      </div>
-    </div>
-  </div>
 
-  <div class="col-lg-5">
-    <!-- Optional Baseline Body Metrics Card -->
-    <div class="card card-bento-panel shadow-sm mb-3">
-      <i class="bi bi-heart-pulse-fill panel-watermark"></i>
-      <div class="card-header">
-        <div class="d-flex align-items-center gap-2">
-          <span class="panel-hdr-ico red"><i class="bi bi-heart-pulse-fill"></i></span>
-          <div>
-            <div class="lh-1">Baseline Body Metrics <small class="text-muted fw-normal">(Optional)</small></div>
-            <small class="text-muted fw-normal" style="font-size:0.71rem;font-family:'Outfit'">Auto-calculates starting BMI on registration</small>
+        <!-- 1. ID -->
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-white mb-1">
+            ID: <span class="text-info fw-normal ms-1">(Member / Fingerprint ID)</span>
+          </label>
+          <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary border-opacity-50 text-warning"><i class="bi bi-fingerprint"></i></span>
+            <input type="text" name="fingerprint_id" class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold"
+                   value="<?= e($v['fingerprint_id'] ?? $nextId) ?>" placeholder="Auto ID (e.g. <?= e($nextId) ?>)">
           </div>
         </div>
-      </div>
-      <div class="card-body p-3 position-relative" style="z-index:2">
-        <div class="row g-2">
-          <div class="col-6">
-            <label for="fld_customer_register_131" class="form-label small fw-semibold">Starting Weight (kg)</label>
-            <div class="input-group input-group-sm">
-              <input id="fld_customer_register_131" type="number" step="0.1" min="25" max="300" name="init_weight_kg" class="form-control" placeholder="e.g. 78.5" value="<?= e($v['init_weight_kg'] ?? '') ?>">
-              <span class="input-group-text">kg</span>
+
+        <!-- 2. Name -->
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-white mb-1">Name: <span class="text-danger">*</span></label>
+          <input type="text" name="full_name" required autofocus
+                 class="form-control bg-dark text-white border-secondary border-opacity-50"
+                 value="<?= e($v['full_name'] ?? '') ?>" placeholder="Full Name">
+        </div>
+
+        <!-- 3. Phone -->
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-white mb-1">Phone: <span class="text-danger">*</span></label>
+          <input type="text" name="phone" required
+                 class="form-control bg-dark text-white border-secondary border-opacity-50"
+                 value="<?= e($v['phone'] ?? '') ?>" placeholder="e.g. 614893896">
+        </div>
+
+        <!-- 4. Amount & Payment Method -->
+        <div class="row g-2 mb-3">
+          <div class="col-sm-7">
+            <label class="form-label small fw-semibold text-white mb-1">Amount:</label>
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary border-opacity-50 text-success fw-bold">$</span>
+              <input type="number" step="0.01" min="0" name="amount" id="regAmount"
+                     class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold"
+                     value="<?= e($v['amount'] ?? '0') ?>">
             </div>
           </div>
-          <div class="col-6">
-            <label for="fld_customer_register_138" class="form-label small fw-semibold">Height (cm)</label>
-            <div class="input-group input-group-sm">
-              <input id="fld_customer_register_138" type="number" step="0.5" min="100" max="240" name="init_height_cm" class="form-control" placeholder="e.g. 176" value="<?= e($v['init_height_cm'] ?? '') ?>">
-              <span class="input-group-text">cm</span>
+          <div class="col-sm-5">
+            <label class="form-label small fw-semibold text-white mb-1">Method:</label>
+            <select name="method_id" class="form-select bg-dark text-white border-secondary border-opacity-50">
+              <?php foreach ($methods as $m): ?>
+                <option value="<?= $m['id'] ?>" <?= $defaultMethodId === (int) $m['id'] ? 'selected' : '' ?>><?= e($m['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+        </div>
+
+        <!-- 5. Gender (Rag / Dumar) -->
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-white mb-1">Gender:</label>
+          <select name="gender" required class="form-select bg-dark text-white border-secondary border-opacity-50">
+            <option value="male" <?= $defaultGender === 'male' ? 'selected' : '' ?>>Rag (Male)</option>
+            <option value="female" <?= $defaultGender === 'female' ? 'selected' : '' ?>>Dumar (Female)</option>
+          </select>
+        </div>
+
+        <!-- 6. Shift -->
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-white mb-1">Shift:</label>
+          <select name="shift" class="form-select bg-dark text-white border-secondary border-opacity-50">
+            <?php foreach (['Subax' => 'Subax (Morning)', 'Galab' => 'Galab (Afternoon)', 'Habeen' => 'Habeen (Evening)', 'All Shifts' => 'All Shifts (Full Day)'] as $sv => $sl): ?>
+              <option value="<?= $sv ?>" <?= $defaultShift === $sv ? 'selected' : '' ?>><?= $sl ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <!-- 7. Date_end -->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold text-white mb-0">Date_end:</label>
+            <div class="d-flex gap-1">
+              <?php if (!empty($plans)): foreach (array_slice($plans, 0, 3) as $pl): ?>
+                <button type="button" class="btn btn-xs px-2 py-0 quick-dur-btn"
+                        data-days="<?= (int) $pl['duration_days'] ?>"
+                        data-price="<?= (float) $pl['price'] ?>"
+                        data-plan="<?= (int) $pl['id'] ?>"
+                        style="font-size:0.7rem;background:rgba(6,182,212,0.14);color:#22d3ee;border:1px solid rgba(6,182,212,0.3);border-radius:6px;">
+                  <?= e($pl['name']) ?> ($<?= number_format((float) $pl['price'], 0) ?>)
+                </button>
+              <?php endforeach; endif; ?>
             </div>
           </div>
+          <input type="hidden" name="plan_id" id="regPlanId" value="<?= (int) ($v['plan_id'] ?? ($plans[0]['id'] ?? 0)) ?>">
+          <input type="date" name="date_end" id="regDateEnd" min="<?= date('Y-m-d') ?>"
+                 class="form-control bg-dark text-white border-secondary border-opacity-50"
+                 value="<?= e($defaultEnd) ?>">
         </div>
-      </div>
+
+        <!-- 8. Information -->
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-white mb-1">Information:</label>
+          <input type="text" name="information"
+                 class="form-control bg-dark text-white border-secondary border-opacity-50"
+                 value="<?= e($v['information'] ?? 'No Information') ?>" placeholder="No Information">
+        </div>
+
+        <!-- Actions: Close & Insert -->
+        <div class="d-flex justify-content-end gap-2 pt-2 border-top border-secondary border-opacity-25">
+          <a href="<?= url('customers') ?>" class="btn px-4 py-2 fw-semibold"
+             style="background:rgba(225,29,72,0.16);color:#fb7185;border:1px solid rgba(225,29,72,0.35);">
+            <i class="bi bi-x-circle me-1"></i> Close
+          </a>
+          <button type="submit" class="btn btn-brand px-4 py-2 fw-bold shadow">
+            <i class="bi bi-check2-circle me-1"></i> Insert
+          </button>
+        </div>
+      </form>
     </div>
-
-    <!-- Subscription & Immediate Payment Card -->
-    <div class="card card-bento-panel shadow-sm mb-3">
-      <i class="bi bi-award-fill panel-watermark"></i>
-      <div class="card-header">
-        <div class="d-flex align-items-center gap-2">
-          <span class="panel-hdr-ico emerald"><i class="bi bi-award-fill"></i></span>
-          <div>
-            <div class="lh-1">Membership &amp; Payment <small class="text-muted fw-normal">(Optional)</small></div>
-            <small class="text-muted fw-normal" style="font-size:0.71rem;font-family:'Outfit'">Assign Plan Tier &amp; Collect Initial Payment</small>
-          </div>
-        </div>
-        <span class="badge text-bg-secondary">Step 2 of 2</span>
-      </div>
-      <div class="card-body p-4 position-relative" style="z-index:2">
-        <label for="planSel" class="form-label small fw-semibold">Quick Plan Selection</label>
-        <div class="d-flex flex-wrap gap-1 mb-2">
-          <?php foreach ($plans as $p): ?>
-            <button type="button" class="btn btn-sm btn-outline-brand quick-plan-pill" onclick="pickQuickPlan(<?= (int) $p['id'] ?>, <?= (float) $p['price'] ?>)">
-              <?= e($p['name']) ?> · <strong><?= money($p['price']) ?></strong>
-            </button>
-          <?php endforeach; ?>
-        </div>
-        <select name="plan_id" id="planSel" class="form-select mb-3">
-          <option value="" data-price="">No plan yet (Register profile only)</option>
-          <?php foreach ($plans as $p): ?>
-            <option value="<?= $p['id'] ?>" data-price="<?= $p['price'] ?>" <?= ($v['plan_id'] ?? '') == $p['id'] ? 'selected' : '' ?>>
-              <?= e($p['name']) ?> – <?= money($p['price']) ?> (<?= $p['duration_days'] ?> days)
-            </option>
-          <?php endforeach; ?>
-        </select>
-
-        <label for="start_date" class="form-label small fw-semibold">Membership Start Date <small class="text-muted">(blank = today)</small></label>
-        <div class="input-group mb-1">
-          <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
-          <input type="date" name="start_date" id="start_date" min="<?= date('Y-m-d') ?>" class="form-control" value="<?= e($v['start_date'] ?? '') ?>">
-        </div>
-        <small class="text-danger fw-semibold d-block mb-3" style="font-size:0.75rem">
-          <i class="bi bi-shield-lock me-1"></i> Taariikhdii hore lama ogola (Only today or future dates accepted).
-        </small>
-
-        <hr class="my-3 opacity-25">
-        <label for="amt" class="form-label small fw-semibold">Amount Received Now</label>
-        <div class="input-group mb-2">
-          <span class="input-group-text"><i class="bi bi-cash"></i></span>
-          <input type="number" step="0.01" min="0" name="amount" id="amt" class="form-control" placeholder="0.00" value="<?= e($v['amount'] ?? '') ?>">
-          <button type="button" class="btn btn-outline-brand" id="fullBtn">Full Price</button>
-        </div>
-
-        <label for="fld_customer_register_189" class="form-label small fw-semibold mt-2">Payment Method</label>
-        <select id="fld_customer_register_189" name="method_id" class="form-select mb-2">
-          <option value="">Select payment channel…</option>
-          <?php foreach ($methods as $m): ?>
-            <option value="<?= $m['id'] ?>" <?= ($v['method_id'] ?? '') == $m['id'] ? 'selected' : '' ?>><?= e($m['name']) ?></option>
-          <?php endforeach; ?>
-        </select>
-
-        <input name="reference" class="form-control mb-2" placeholder="Transaction reference (EVC Plus / Salaam Bank / E-Dahab)" value="<?= e($v['reference'] ?? '') ?>">
-
-        <div class="form-check mb-3 mt-3">
-          <input class="form-check-input" type="checkbox" name="verified" value="1" id="ver">
-          <label for="ver" class="form-check-label small fw-semibold">I have received and verified this payment.</label>
-        </div>
-
-        <div class="alert alert-warning small py-2 mb-0 d-flex align-items-center gap-2">
-          <i class="bi bi-info-circle-fill fs-5 text-warning flex-shrink-0"></i>
-          <div>Membership becomes <strong>Active</strong> immediately once the full balance is paid.</div>
-        </div>
-      </div>
-    </div>
-
-    <button class="btn btn-brand btn-lg w-100 py-3 shadow-md">
-      <i class="bi bi-person-check-fill"></i> Complete Member Registration
-    </button>
   </div>
 </div>
-</form>
 
 <script>
-const planSel = document.getElementById('planSel'), amtEl = document.getElementById('amt');
-function pickQuickPlan(id, price) {
-  planSel.value = String(id);
-  amtEl.value = String(price);
-  const ver = document.getElementById('ver');
-  if (ver) ver.checked = true;
-}
-document.getElementById('fullBtn').onclick = () => {
-  const o = planSel.selectedOptions[0];
-  amtEl.value = o.dataset.price || '';
-};
-planSel.addEventListener('change', () => {
-  const o = planSel.selectedOptions[0];
-  if (o && o.dataset.price) amtEl.value = o.dataset.price;
+document.querySelectorAll('.quick-dur-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const days = Math.max(1, parseInt(btn.dataset.days || '30', 10) - 1);
+    const price = parseFloat(btn.dataset.price || '0');
+    const planId = btn.dataset.plan || '';
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    document.getElementById('regDateEnd').value = `${yyyy}-${mm}-${dd}`;
+    if (price > 0) document.getElementById('regAmount').value = price;
+    if (planId) document.getElementById('regPlanId').value = planId;
+  });
 });
 </script>

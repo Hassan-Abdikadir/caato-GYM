@@ -1,7 +1,7 @@
 <?php
 $custActs = '';
 if (Auth::can('customers.create')) {
-  $custActs .= '<a href="' . url('customer_register') . '" class="btn btn-brand btn-sm px-3 py-2"><i class="bi bi-person-plus-fill"></i> Register New Member</a>';
+  $custActs .= '<button type="button" class="btn btn-brand btn-sm px-3 py-2" data-bs-toggle="modal" data-bs-target="#quickRegModal"><i class="bi bi-person-plus-fill"></i> Register New Member</button>';
 }
 if (Auth::can('reports.view')) {
   $custActs .= '<a href="' . url('export', ['type' => 'customers', 'branch' => $br, 'format' => 'xlsx']) . '" class="btn btn-sm px-3 py-2" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2)"><i class="bi bi-file-earmark-excel-fill text-success"></i> Export Excel</a>';
@@ -239,3 +239,143 @@ page_banner(
   </div>
   <div class="card-footer bg-transparent py-3 position-relative" style="z-index:2"><?= pager($pg) ?></div>
 </div>
+
+<?php if (Auth::can('customers.create')):
+  $qPlans = DB::cacheGet('ms_plans_active', 120);
+  if (!is_array($qPlans)) {
+    $qPlans = DB::all("SELECT * FROM membership_plans WHERE status='active' ORDER BY duration_days");
+    DB::cacheSet('ms_plans_active', $qPlans);
+  }
+  $qMethods = DB::cacheGet('pay_methods_active', 120);
+  if (!is_array($qMethods)) {
+    $qMethods = DB::all("SELECT * FROM payment_methods WHERE status='active' ORDER BY id");
+    DB::cacheSet('pay_methods_active', $qMethods);
+  }
+  $qMaxCid = (int) DB::val('SELECT COALESCE(MAX(id), 0) FROM customers');
+  $qMaxFp  = (int) DB::val("SELECT COALESCE(MAX(CAST(fingerprint_id AS UNSIGNED)), 0) FROM customers WHERE fingerprint_id REGEXP '^[0-9]+$'");
+  $qNextId = (string) (max($qMaxCid, $qMaxFp) + 1);
+  $qBranches = Auth::canBranch() ? Auth::branches() : [];
+?>
+<div class="modal fade" id="quickRegModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg overflow-hidden" style="background: linear-gradient(145deg, rgba(15,23,42,0.98), rgba(19,27,46,0.99)); border: 1px solid rgba(255,87,34,0.28) !important; border-radius: 18px;">
+      <div class="modal-header border-0 py-3 px-4" style="background: linear-gradient(90deg, rgba(255,87,34,0.18), rgba(225,29,72,0.08), transparent); border-bottom: 1px solid rgba(255,255,255,0.08) !important;">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:linear-gradient(135deg,#ff5722,#e11d48);">
+            <i class="bi bi-person-plus-fill text-white"></i>
+          </div>
+          <h5 class="modal-title fw-bold text-white mb-0" style="font-family:'Barlow Condensed',sans-serif;font-size:1.3rem;">
+            Registration <span style="color:#ff5722;">Modal</span>
+          </h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="<?= url('customer_register') ?>" class="modal-body p-4">
+        <?= csrf_field() ?>
+        <?php if (Auth::canBranch()): ?>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold text-muted mb-1">Home Branch</label>
+            <select name="branch_id" class="form-select form-select-sm bg-dark text-white border-secondary border-opacity-50">
+              <?php foreach ($qBranches as $qb): ?>
+                <option value="<?= $qb['id'] ?>" <?= (int) Auth::branchId() === (int) $qb['id'] ? 'selected' : '' ?>><?= e($qb['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+        <?php endif; ?>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold text-white mb-1">ID:</label>
+          <input type="text" name="fingerprint_id" class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold" value="<?= e($qNextId) ?>">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold text-white mb-1">Name: <span class="text-danger">*</span></label>
+          <input type="text" name="full_name" required class="form-control bg-dark text-white border-secondary border-opacity-50" placeholder="Full Name">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold text-white mb-1">Phone: <span class="text-danger">*</span></label>
+          <input type="text" name="phone" required class="form-control bg-dark text-white border-secondary border-opacity-50" placeholder="e.g. 614893896">
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-7">
+            <label class="form-label small fw-semibold text-white mb-1">Amount:</label>
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary border-opacity-50 text-success fw-bold">$</span>
+              <input type="number" step="0.01" min="0" name="amount" id="modalRegAmount" class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold" value="0">
+            </div>
+          </div>
+          <div class="col-5">
+            <label class="form-label small fw-semibold text-white mb-1">Method:</label>
+            <select name="method_id" class="form-select bg-dark text-white border-secondary border-opacity-50">
+              <?php foreach ($qMethods as $qm): ?>
+                <option value="<?= $qm['id'] ?>"><?= e($qm['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold text-white mb-1">Gender:</label>
+          <select name="gender" required class="form-select bg-dark text-white border-secondary border-opacity-50">
+            <option value="male">Rag (Male)</option>
+            <option value="female">Dumar (Female)</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold text-white mb-1">Shift:</label>
+          <select name="shift" class="form-select bg-dark text-white border-secondary border-opacity-50">
+            <option value="Subax">Subax (Morning)</option>
+            <option value="Galab">Galab (Afternoon)</option>
+            <option value="Habeen">Habeen (Evening)</option>
+            <option value="All Shifts">All Shifts</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold text-white mb-0">Date_end:</label>
+            <div class="d-flex gap-1">
+              <?php foreach (array_slice($qPlans, 0, 3) as $qpl): ?>
+                <button type="button" class="btn btn-xs px-2 py-0 modal-quick-dur"
+                        data-days="<?= (int) $qpl['duration_days'] ?>"
+                        data-price="<?= (float) $qpl['price'] ?>"
+                        data-plan="<?= (int) $qpl['id'] ?>"
+                        style="font-size:0.68rem;background:rgba(6,182,212,0.14);color:#22d3ee;border:1px solid rgba(6,182,212,0.3);border-radius:6px;">
+                  <?= e($qpl['name']) ?> ($<?= number_format((float) $qpl['price'], 0) ?>)
+                </button>
+              <?php endforeach; ?>
+            </div>
+          </div>
+          <input type="hidden" name="plan_id" id="modalRegPlanId" value="<?= (int) ($qPlans[0]['id'] ?? 0) ?>">
+          <input type="date" name="date_end" id="modalRegDateEnd" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('+30 days')) ?>" class="form-control bg-dark text-white border-secondary border-opacity-50">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-white mb-1">Information:</label>
+          <input type="text" name="information" class="form-control bg-dark text-white border-secondary border-opacity-50" value="No Information">
+        </div>
+        <div class="d-flex justify-content-end gap-2 pt-2 border-top border-secondary border-opacity-25">
+          <button type="button" class="btn px-4 py-2 fw-semibold" data-bs-dismiss="modal" style="background:rgba(225,29,72,0.16);color:#fb7185;border:1px solid rgba(225,29,72,0.35);">
+            Close
+          </button>
+          <button type="submit" class="btn btn-brand px-4 py-2 fw-bold shadow">
+            Insert
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.modal-quick-dur').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const days = Math.max(1, parseInt(btn.dataset.days || '30', 10) - 1);
+    const price = parseFloat(btn.dataset.price || '0');
+    const planId = btn.dataset.plan || '';
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    document.getElementById('modalRegDateEnd').value = `${yyyy}-${mm}-${dd}`;
+    if (price > 0) document.getElementById('modalRegAmount').value = price;
+    if (planId) document.getElementById('modalRegPlanId').value = planId;
+  });
+});
+</script>
+<?php endif; ?>
