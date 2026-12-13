@@ -82,6 +82,19 @@ $videos = [
         'subtitle' => 'Record Training Module (CAATO FITNESS GYM)',
         'desc'     => 'Muuqaal kooban oo dheeraad ah (Record) oo ku jira qaybta Training Academy ee shaqaalaha CAATO FITNESS GYM.',
     ],
+    [
+        'id'       => 7,
+        'file'     => 'Biometric.mp4',
+        'url'      => $baseUrl . '/Biometric.mp4',
+        'duration' => '04:24',
+        'size'     => '252 MB',
+        'role'     => 'All Staff · Biometric & ZKTeco',
+        'badge'    => 'emerald',
+        'icon'     => 'bi-fingerprint',
+        'title'    => 'Qaybta 7aad: Biometric & ZKTeco Setup',
+        'subtitle' => 'ZKTeco ADMS Cloud Push, Fingerprint Enrollment & Live Door Unlock',
+        'desc'     => 'Muuqaal sharaxaya sida aaladaha ZKTeco loogu xidho system-ka (ADMS Cloud Push), sida farta looga qaado xubnaha, iyo sida albaabku si toos ah (Real-Time) ugu furmo.',
+    ],
 ];
 
 $activeId = max(1, min(count($videos), (int) req('v', 1)));

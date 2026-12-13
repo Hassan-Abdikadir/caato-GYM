@@ -12,7 +12,7 @@ page_banner(
     '<span class="badge rounded-pill px-3 py-2" style="background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.45);color:#6ee7b7"><i class="bi bi-check2-circle me-1"></i> <span id="trnProgressPill">0 / ' . count($videos) . ' Completed</span></span>',
     [
         [count($videos), 'Video Modules', 'info'],
-        ['25:34', 'Total Runtime', 'warning'],
+        ['29:58', 'Total Runtime', 'warning'],
         ['5 Roles', 'Full Coverage', 'success'],
     ]
 );
