@@ -69,6 +69,19 @@ $videos = [
         'subtitle' => 'Multi-Branch Control, Staff RBAC, Expenses & Excel/PDF Reports',
         'desc'     => 'Koorso kooban oo ku saabsan ku darista laamaha cusub (Branches), maamulka shaqaalaha & tababarayaasha, kharashaadka (Expenses), iyo soo saarista warbixinnada maaliyadeed.',
     ],
+    [
+        'id'       => 6,
+        'file'     => 'Record.mp4',
+        'url'      => $baseUrl . '/Record.mp4',
+        'duration' => '00:50',
+        'size'     => '52 MB',
+        'role'     => 'All Staff · Quick Guide',
+        'badge'    => 'brand',
+        'icon'     => 'bi-play-btn-fill',
+        'title'    => 'Qaybta 6aad: Record — Muuqaal Dheeraad ah',
+        'subtitle' => 'Record Training Module (CAATO FITNESS GYM)',
+        'desc'     => 'Muuqaal kooban oo dheeraad ah (Record) oo ku jira qaybta Training Academy ee shaqaalaha CAATO FITNESS GYM.',
+    ],
 ];
 
 $activeId = max(1, min(count($videos), (int) req('v', 1)));

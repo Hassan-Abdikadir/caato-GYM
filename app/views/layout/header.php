@@ -26,7 +26,7 @@ $navGroups = [
         ['settings', 'System Settings', 'bi-sliders', 'settings.manage', ''],
     ],
     'HELP & TRAINING' => [
-        ['training', 'Training Academy', 'bi-play-circle-fill', '', '5'],
+        ['training', 'Training Academy', 'bi-play-circle-fill', '', '6'],
     ],
 ];
 $curPage = defined('PAGE') ? PAGE : (string) ($_GET['page'] ?? 'dashboard');
