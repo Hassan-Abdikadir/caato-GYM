@@ -94,7 +94,7 @@ if ($table === 'ATTLOG' && $dev) {
         if ($c) {
             $res = Attendance::checkIn((int) $c['id'], (int) $dev['branch_id'], 'zkteco_adms');
             if (!empty($res[0])) {
-                ZKTeco::unlockDoor($dev['serial_number'], 5);
+                ZKTeco::unlockDoor($sn);
             } else {
                 notify('access_denied', 'Door Locked · Access Denied', "{$c['full_name']} ({$c['customer_code']}) [FP #{$pin}] — " . ($res[1] ?? 'Access denied'), (int) $dev['branch_id'], (int) $c['id']);
                 // Keep fingerprint intact, enforce TZ=0 block across devices

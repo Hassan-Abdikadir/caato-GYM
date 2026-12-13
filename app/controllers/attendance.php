@@ -12,19 +12,31 @@ if (is_post()) {
             audit('attendance_delete', 'attendance', $id); flash('success', 'Attendance log deleted.');
             redirect('attendance');
         } elseif ($act === 'save_device') {
-            Auth::need('branches.manage');
-            $sn = strtoupper(trim(req('sn')));
+            if (!Auth::can('branches.manage') && !Auth::can('attendance.checkin')) {
+                throw new RuntimeException('Permission denied to register ZKTeco terminals.');
+            }
+            $sn = strtoupper(preg_replace('/\s+/', '', trim(req('sn'))));
             $name = trim(req('name'));
             $branch = Auth::resolveBranch(req('branch_id'));
             if ($sn === '' || $name === '') throw new RuntimeException('Device Serial Number (SN) and name are required.');
-            $existing = DB::val('SELECT id FROM biometric_devices WHERE sn=?', [$sn]);
+            $existing = DB::val('SELECT id FROM biometric_devices WHERE UPPER(sn)=?', [$sn]);
             if ($existing) {
-                DB::update('biometric_devices', ['name' => $name, 'branch_id' => $branch, 'status' => 'active'], 'id=?', [$existing]);
+                DB::update('biometric_devices', ['sn' => $sn, 'name' => $name, 'branch_id' => $branch, 'status' => 'active'], 'id=?', [$existing]);
             } else {
                 DB::insert('biometric_devices', ['sn' => $sn, 'name' => $name, 'branch_id' => $branch, 'status' => 'active']);
             }
-            audit('zkteco_device_save', 'biometric_device', null, "$sn -> Branch #$branch");
-            flash('success', "ZKTeco Terminal ($sn) registered and linked to ADMS Cloud Push!");
+            $queued = ZKTeco::syncAllMembersToDevice($sn);
+            audit('zkteco_device_save', 'biometric_device', null, "$sn -> Branch #$branch ($queued cmds queued)");
+            flash('success', "ZKTeco Terminal ($sn) linked successfully! $queued member sync & INFO commands queued.");
+            redirect('attendance');
+        } elseif ($act === 'delete_device') {
+            if (!Auth::can('branches.manage') && !Auth::can('attendance.checkin')) {
+                throw new RuntimeException('Permission denied.');
+            }
+            $id = (int) req('id');
+            [$dsc, $dsp] = scope_branch('branch_id');
+            DB::exec('DELETE FROM biometric_devices WHERE id=?' . $dsc, array_merge([$id], $dsp));
+            flash('success', 'ZKTeco terminal removed.');
             redirect('attendance');
         } elseif ($act === 'unlock_device') {
             Auth::need('attendance.checkin');

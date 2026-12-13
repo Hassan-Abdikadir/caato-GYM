@@ -212,12 +212,18 @@ foreach ($stats as $idx => $s):
                       <span class="badge text-bg-<?= $online ? 'success' : 'secondary' ?>"><?= $online ? 'Online' : 'Standby' ?></span>
                       <small class="text-muted d-block" style="font-size:0.68rem"><?= $dv['last_seen'] ? fmt_dt($dv['last_seen']) : 'Waiting push' ?></small>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                       <form method="post" class="d-inline">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="unlock_device">
                         <input type="hidden" name="sn" value="<?= e($dv['sn']) ?>">
                         <button class="btn btn-sm btn-outline-success py-0 px-2" title="Remote Unlock Door"><i class="bi bi-unlock-fill"></i> Unlock</button>
+                      </form>
+                      <form method="post" class="d-inline">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="delete_device">
+                        <input type="hidden" name="id" value="<?= (int) $dv['id'] ?>">
+                        <button class="btn btn-sm btn-outline-danger py-0 px-1" data-confirm="Remove ZKTeco terminal <?= e($dv['sn']) ?>?" title="Remove Terminal"><i class="bi bi-trash3"></i></button>
                       </form>
                     </td>
                   </tr>
@@ -229,7 +235,7 @@ foreach ($stats as $idx => $s):
             </div>
           </div>
 
-          <?php if (Auth::canManageBranches()): ?>
+          <?php if ($canCheckin): ?>
           <div class="col-lg-5">
             <form method="post" class="p-3 rounded-4 border bg-body-tertiary">
               <?= csrf_field() ?>
@@ -245,9 +251,18 @@ foreach ($stats as $idx => $s):
               </div>
               <div class="mb-3">
                 <label class="form-label small fw-semibold mb-1">Assign Facility Branch *</label>
-                <select name="branch_id" class="form-select form-select-sm" required><?= opts($branches, '', 'id', 'name') ?></select>
+                <?php if (Auth::canManageBranches()): ?>
+                  <select name="branch_id" class="form-select form-select-sm" required><?= opts($branches, Auth::branchId(), 'id', 'name') ?></select>
+                <?php else: ?>
+                  <input type="hidden" name="branch_id" value="<?= (int) Auth::branchId() ?>">
+                  <div class="form-control form-control-sm bg-body-secondary fw-semibold"><?= e(Auth::user()['branch_name'] ?? 'Assigned Branch') ?></div>
+                <?php endif; ?>
               </div>
               <button class="btn btn-brand btn-sm w-100"><i class="bi bi-check2-circle"></i> Link Terminal to Cloud Push</button>
+              <div class="mt-2 p-2 rounded-3 border bg-dark bg-opacity-25" style="font-size:0.72rem">
+                <div class="fw-bold text-warning mb-1"><i class="bi bi-router-fill me-1"></i> ZKTeco Device Settings (Menu &rarr; Comm &rarr; Cloud Server):</div>
+                <div>Server Address: <code><?= e($_SERVER['HTTP_HOST'] ?? 'caato-gym.vercel.app') ?></code> &middot; Port: <code>443</code> &middot; HTTPS: <code>ON</code></div>
+              </div>
             </form>
           </div>
           <?php endif; ?>
