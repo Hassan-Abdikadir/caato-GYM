@@ -45,6 +45,27 @@ foreach ($stats as $idx => $s):
 </div>
 
 <?php if ($canCheckin): ?>
+<!-- Real-Time Live Biometric Door Monitor -->
+<div id="liveDoorBanner" class="card border-0 mb-3 shadow-sm overflow-hidden" style="background: linear-gradient(90deg, rgba(15,23,42,0.96), rgba(19,27,46,0.98)); border: 1px solid rgba(16,185,129,0.28) !important; border-radius: 16px;">
+  <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2" id="liveDoorInner">
+    <div class="d-flex align-items-center gap-3">
+      <span class="rounded-circle d-inline-flex align-items-center justify-content-center" id="liveDoorIco" style="width:40px;height:40px;background:rgba(16,185,129,0.16);color:#10b981;border:1px solid rgba(16,185,129,0.35);">
+        <i class="bi bi-fingerprint fs-5"></i>
+      </span>
+      <div>
+        <div class="fw-bold text-white d-flex align-items-center gap-2" id="liveDoorTitle">
+          <span class="pulse-dot" style="background:#10b981;"></span>
+          <span>LIVE BIOMETRIC DOOR MONITOR · REAL-TIME ACTIVE</span>
+        </div>
+        <div class="small text-muted" id="liveDoorSub">Waiting for customer fingerprint scan at ZKTeco / Biometric door terminal…</div>
+      </div>
+    </div>
+    <span class="badge rounded-pill px-3 py-2 text-bg-secondary" id="liveDoorBadge">
+      <i class="bi bi-lock-fill me-1"></i> DOOR: STANDBY
+    </span>
+  </div>
+</div>
+
 <div class="card card-bento-panel mb-4 shadow-md" id="kioskContainer">
   <i class="bi bi-qr-code-scan panel-watermark"></i>
   <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 pb-0 border-bottom-0 position-relative" style="z-index:2">
@@ -301,7 +322,7 @@ foreach ($stats as $idx => $s):
           <?php if ($canCheckin): ?><th class="pe-4 text-end">Action</th><?php endif; ?>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="liveAccessTbody">
       <?php foreach ($rows as $r): ?>
         <tr>
           <td class="ps-4"><span class="badge text-bg-secondary"><i class="bi bi-clock"></i> <?= fmt_dt($r['check_in_at']) ?></span></td>
@@ -315,7 +336,9 @@ foreach ($stats as $idx => $s):
             </div>
           </td>
           <td>
-            <?php if (($r['checkin_method'] ?? '') === 'fingerprint_door'): ?>
+            <?php if (($r['checkin_method'] ?? '') === 'zkteco_adms'): ?>
+              <span class="badge text-bg-success"><i class="bi bi-fingerprint"></i> ZKTeco Fingerprint</span>
+            <?php elseif (($r['checkin_method'] ?? '') === 'fingerprint_door'): ?>
               <span class="badge text-bg-success"><i class="bi bi-fingerprint"></i> Biometric Door</span>
             <?php else: ?>
               <span class="badge text-bg-info"><i class="bi bi-qr-code-scan"></i> QR / Reception</span>
@@ -536,5 +559,119 @@ qEl.addEventListener('keydown', async e => {
   }
 });
 if (qEl.value) search();
+
+// Real-Time Live Biometric Door Polling (ZKTeco ADMS + Biometric Terminal)
+let liveAttId = 0, liveNotifId = 0, liveResetTimer = null;
+
+function speakDoor(text) {
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function showLiveDoorEvent(ok, evOrMsg) {
+  const banner = document.getElementById('liveDoorBanner');
+  const ico = document.getElementById('liveDoorIco');
+  const title = document.getElementById('liveDoorTitle');
+  const sub = document.getElementById('liveDoorSub');
+  const badge = document.getElementById('liveDoorBadge');
+  if (!banner) return;
+
+  clearTimeout(liveResetTimer);
+  playSound(ok ? 'unlock' : 'denied');
+  speakDoor(ok ? 'Door unlocked' : 'Access denied');
+
+  if (ok) {
+    const ev = evOrMsg;
+    banner.style.borderColor = '#10b981';
+    banner.style.background = 'linear-gradient(90deg, rgba(16,185,129,0.28), rgba(15,23,42,0.96))';
+    ico.style.background = '#10b981';
+    ico.style.color = '#fff';
+    ico.innerHTML = '<i class="bi bi-unlock-fill fs-5"></i>';
+    title.innerHTML = `<span class="text-success fw-extrabold">UNLOCK · ACCESS GRANTED</span> <span class="text-white">— ${esc(ev.full_name)}</span>`;
+    sub.innerHTML = `<span class="text-light">${esc(ev.customer_code)}${ev.fingerprint_id ? ' · FP #' + esc(ev.fingerprint_id) : ''}${ev.plan_name ? ' · ' + esc(ev.plan_name) : ''}${ev.end_fmt ? ' (Valid until ' + esc(ev.end_fmt) + ')' : ''} · ${esc(ev.visit_short || '')}</span>`;
+    badge.className = 'badge rounded-pill px-3 py-2 text-bg-success fs-6';
+    badge.innerHTML = '<i class="bi bi-unlock-fill me-1"></i> UNLOCKED';
+  } else {
+    banner.style.borderColor = '#f43f5e';
+    banner.style.background = 'linear-gradient(90deg, rgba(244,63,94,0.28), rgba(15,23,42,0.96))';
+    ico.style.background = '#f43f5e';
+    ico.style.color = '#fff';
+    ico.innerHTML = '<i class="bi bi-lock-fill fs-5"></i>';
+    title.innerHTML = `<span class="text-danger fw-extrabold">DOOR LOCKED · ACCESS DENIED</span>`;
+    sub.innerHTML = `<span class="text-warning">${esc(evOrMsg)}</span>`;
+    badge.className = 'badge rounded-pill px-3 py-2 text-bg-danger fs-6';
+    badge.innerHTML = '<i class="bi bi-lock-fill me-1"></i> LOCKED';
+  }
+
+  liveResetTimer = setTimeout(() => {
+    banner.style.borderColor = 'rgba(16,185,129,0.28)';
+    banner.style.background = 'linear-gradient(90deg, rgba(15,23,42,0.96), rgba(19,27,46,0.98))';
+    ico.style.background = 'rgba(16,185,129,0.16)';
+    ico.style.color = '#10b981';
+    ico.innerHTML = '<i class="bi bi-fingerprint fs-5"></i>';
+    title.innerHTML = '<span class="pulse-dot" style="background:#10b981;"></span><span>LIVE BIOMETRIC DOOR MONITOR · REAL-TIME ACTIVE</span>';
+    sub.textContent = 'Waiting for customer fingerprint scan at ZKTeco / Biometric door terminal…';
+    badge.className = 'badge rounded-pill px-3 py-2 text-bg-secondary';
+    badge.innerHTML = '<i class="bi bi-lock-fill me-1"></i> DOOR: STANDBY';
+  }, 6500);
+}
+
+function prependLiveRow(ev) {
+  const tbody = document.getElementById('liveAccessTbody');
+  if (!tbody) return;
+  const methodBadge = (ev.checkin_method === 'zkteco_adms')
+    ? '<span class="badge text-bg-success"><i class="bi bi-fingerprint"></i> ZKTeco Fingerprint</span>'
+    : (ev.checkin_method === 'fingerprint_door')
+      ? '<span class="badge text-bg-success"><i class="bi bi-fingerprint"></i> Biometric Door</span>'
+      : '<span class="badge text-bg-info"><i class="bi bi-qr-code-scan"></i> QR / Reception</span>';
+  const tr = document.createElement('tr');
+  tr.style.background = 'rgba(16,185,129,0.12)';
+  tr.innerHTML = `
+    <td class="ps-4"><span class="badge text-bg-secondary"><i class="bi bi-clock"></i> ${esc(ev.time_fmt)}</span></td>
+    <td>
+      <div class="d-flex align-items-center gap-2">
+        <img width="40" height="40" alt="" src="${esc(ev.photo)}" class="avatar" style="width:40px;height:40px">
+        <div>
+          <a class="fw-bold text-ink" href="${esc(ev.profile_url)}">${esc(ev.full_name)}</a>
+          <small class="text-muted d-block font-monospace">${esc(ev.customer_code)}${ev.fingerprint_id ? ' · <i class="bi bi-fingerprint text-success"></i> ' + esc(ev.fingerprint_id) : ''}</small>
+        </div>
+      </div>
+    </td>
+    <td>${methodBadge}</td>
+    <td><span class="fw-semibold"><i class="bi bi-geo-alt-fill text-danger me-1"></i> ${esc(ev.visit_short)}</span></td>
+    <td>${esc(ev.reg_short)}${ev.branch_id != ev.registered_branch_id ? ' <span class="badge text-bg-info ms-1">Cross-Branch Guest</span>' : ''}</td>
+    <td class="pe-4 text-end"><span class="badge text-bg-success">LIVE UNLOCK</span></td>
+  `;
+  tbody.prepend(tr);
+}
+
+async function pollLiveDoorFeed() {
+  try {
+    const br = bSel ? bSel.value : '';
+    const url = `${CAATO.api}&action=live_door_feed&last_att_id=${liveAttId}&last_notif_id=${liveNotifId}&branch_id=${encodeURIComponent(br)}`;
+    const res = await fetch(url);
+    const j = await res.json();
+    if (!j.ok) return;
+    const wasInit = (liveAttId === 0);
+    liveAttId = j.latest_att_id || liveAttId;
+    liveNotifId = j.latest_notif_id || liveNotifId;
+    if (wasInit) return;
+    if (j.events && j.events.length) {
+      j.events.forEach(ev => {
+        prependLiveRow(ev);
+        showLiveDoorEvent(true, ev);
+      });
+    } else if (j.denied && j.denied.length) {
+      j.denied.forEach(dn => showLiveDoorEvent(false, dn.message));
+    }
+  } catch (e) {}
+}
+pollLiveDoorFeed();
+setInterval(pollLiveDoorFeed, 2500);
 </script>
 <?php endif; ?>

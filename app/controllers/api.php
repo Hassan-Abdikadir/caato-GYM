@@ -45,6 +45,67 @@ try {
         json_out($res);
     }
 
+    // Real-Time Live Biometric Door Feed (polled by Door Console)
+    if ($a === 'live_door_feed') {
+        if (!Auth::can('attendance.view')) {
+            json_out(['ok' => false, 'message' => 'Access denied.'], 403);
+        }
+        $lastAttId = (int) req('last_att_id', 0);
+        $lastNotifId = (int) req('last_notif_id', 0);
+        $br = Auth::canManageBranches() ? (int) req('branch_id', 0) : (int) Auth::branchId();
+
+        if ($lastAttId <= 0) {
+            $maxAtt = (int) DB::val('SELECT COALESCE(MAX(id), 0) FROM attendance');
+            $maxNotif = (int) DB::val("SELECT COALESCE(MAX(id), 0) FROM notifications WHERE type='access_denied'");
+            json_out(['ok' => true, 'latest_att_id' => $maxAtt, 'latest_notif_id' => $maxNotif, 'events' => [], 'denied' => []]);
+        }
+
+        $wBr = $br ? ' AND a.branch_id=?' : '';
+        $params = array_filter([$lastAttId, $br ?: null], fn($x) => $x !== null);
+        $events = DB::all("SELECT a.id, a.check_in_at, a.checkin_method, a.branch_id,
+                                  c.id AS cid, c.full_name, c.customer_code, c.fingerprint_id, c.profile_picture, c.registered_branch_id,
+                                  b1.name AS visit_branch, b2.name AS reg_branch,
+                                  (SELECT pl.name FROM memberships m JOIN membership_plans pl ON pl.id=m.plan_id WHERE m.customer_id=c.id ORDER BY m.id DESC LIMIT 1) AS plan_name,
+                                  (SELECT m.end_date FROM memberships m WHERE m.customer_id=c.id ORDER BY m.id DESC LIMIT 1) AS end_date
+                           FROM attendance a
+                           JOIN customers c ON c.id=a.customer_id
+                           JOIN branches b1 ON b1.id=a.branch_id
+                           JOIN branches b2 ON b2.id=c.registered_branch_id
+                           WHERE a.id > ?$wBr
+                           ORDER BY a.id ASC LIMIT 10", $params);
+
+        $latestAttId = $lastAttId;
+        foreach ($events as &$ev) {
+            $latestAttId = max($latestAttId, (int) $ev['id']);
+            $ev['photo'] = photo_url($ev['profile_picture']);
+            $ev['time_fmt'] = fmt_dt($ev['check_in_at']);
+            $ev['visit_short'] = short_branch($ev['visit_branch']);
+            $ev['reg_short'] = short_branch($ev['reg_branch']);
+            $ev['end_fmt'] = !empty($ev['end_date']) ? fmt_date($ev['end_date']) : '';
+            $ev['profile_url'] = url('customer_view', ['id' => $ev['cid']]);
+        }
+        unset($ev);
+
+        $nBr = $br ? ' AND n.branch_id=?' : '';
+        $nParams = array_filter([$lastNotifId, $br ?: null], fn($x) => $x !== null);
+        $denied = DB::all("SELECT n.id, n.title, n.message, n.created_at, n.customer_id
+                           FROM notifications n
+                           WHERE n.id > ? AND n.type='access_denied' AND n.created_at >= DATE_SUB(NOW(), INTERVAL 30 SECOND)$nBr
+                           ORDER BY n.id ASC LIMIT 5", $nParams);
+        $latestNotifId = $lastNotifId;
+        foreach ($denied as $dn) {
+            $latestNotifId = max($latestNotifId, (int) $dn['id']);
+        }
+
+        json_out([
+            'ok' => true,
+            'latest_att_id' => $latestAttId,
+            'latest_notif_id' => $latestNotifId,
+            'events' => $events,
+            'denied' => $denied,
+        ]);
+    }
+
     // Door Fingerprint Reader Endpoint
     if ($a === 'door_fingerprint' && is_post()) {
         if (!Auth::can('attendance.checkin')) {
