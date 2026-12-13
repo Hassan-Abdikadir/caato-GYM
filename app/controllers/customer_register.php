@@ -110,6 +110,9 @@ if (is_post()) {
         });
 
         audit('customer_register', 'customer', $id, "$name registered at branch #$branch");
+        if ($fp !== '') {
+            try { ZKTeco::syncMemberToAllDevices($id); } catch (Throwable $e) {}
+        }
         if ($email) {
             $ms = $planId ? DB::one('SELECT p.name AS plan_name, m.start_date, m.end_date FROM memberships m JOIN membership_plans p ON p.id=m.plan_id WHERE m.customer_id=? ORDER BY m.id DESC LIMIT 1', [$id]) : null;
             send_welcome_message($email, $name, $ms['plan_name'] ?? null, $ms['start_date'] ?? null, $ms['end_date'] ?? null);

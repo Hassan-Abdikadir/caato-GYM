@@ -102,7 +102,7 @@ if ($table === 'ATTLOG' && $dev) {
             }
             $processed++;
         } else {
-            notify('access_denied', 'Door Locked · Unknown Fingerprint', "Unregistered Fingerprint [FP #{$pin}] scanned on {$dev['device_name']}", (int) $dev['branch_id']);
+            notify('access_denied', 'Door Locked · Unknown Fingerprint', "Unregistered Fingerprint [FP #{$pin}] scanned on {$dev['name']}", (int) $dev['branch_id']);
         }
     }
     echo "OK: {$processed}\n";
