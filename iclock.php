@@ -96,11 +96,13 @@ if ($table === 'ATTLOG' && $dev) {
             if (!empty($res[0])) {
                 ZKTeco::unlockDoor($dev['serial_number'], 5);
             } else {
-                notify('access_denied', 'Door Locked · Access Denied', "{$c['full_name']} ({$c['customer_code']}) — " . ($res[1] ?? 'Access denied'), (int) $dev['branch_id'], (int) $c['id']);
+                notify('access_denied', 'Door Locked · Access Denied', "{$c['full_name']} ({$c['customer_code']}) [FP #{$pin}] — " . ($res[1] ?? 'Access denied'), (int) $dev['branch_id'], (int) $c['id']);
                 // Keep fingerprint intact, enforce TZ=0 block across devices
                 ZKTeco::syncMemberToAllDevices((int) $c['id']);
             }
             $processed++;
+        } else {
+            notify('access_denied', 'Door Locked · Unknown Fingerprint', "Unregistered Fingerprint [FP #{$pin}] scanned on {$dev['device_name']}", (int) $dev['branch_id']);
         }
     }
     echo "OK: {$processed}\n";

@@ -585,18 +585,48 @@ function showLiveDoorEvent(ok, evOrMsg) {
   playSound(ok ? 'unlock' : 'denied');
   speakDoor(ok ? 'Door unlocked' : 'Access denied');
 
+  const pod = document.getElementById('fpPod');
+  const hud = document.getElementById('fpResultHud');
+  const fpTitle = document.getElementById('fpStatusTitle');
+  const fpInp = document.getElementById('fpInput');
+
   if (ok) {
     const ev = evOrMsg;
+    const fpRef = ev.fingerprint_id || ev.customer_code || '';
+    if (fpInp && fpRef) fpInp.value = fpRef;
     banner.style.borderColor = '#10b981';
     banner.style.background = 'linear-gradient(90deg, rgba(16,185,129,0.28), rgba(15,23,42,0.96))';
     ico.style.background = '#10b981';
     ico.style.color = '#fff';
     ico.innerHTML = '<i class="bi bi-unlock-fill fs-5"></i>';
     title.innerHTML = `<span class="text-success fw-extrabold">UNLOCK · ACCESS GRANTED</span> <span class="text-white">— ${esc(ev.full_name)}</span>`;
-    sub.innerHTML = `<span class="text-light">${esc(ev.customer_code)}${ev.fingerprint_id ? ' · FP #' + esc(ev.fingerprint_id) : ''}${ev.plan_name ? ' · ' + esc(ev.plan_name) : ''}${ev.end_fmt ? ' (Valid until ' + esc(ev.end_fmt) + ')' : ''} · ${esc(ev.visit_short || '')}</span>`;
+    sub.innerHTML = `<span class="text-light">${esc(ev.customer_code)}${ev.fingerprint_id ? ' · FP Ref #' + esc(ev.fingerprint_id) : ''}${ev.plan_name ? ' · ' + esc(ev.plan_name) : ''}${ev.end_fmt ? ' (Valid until ' + esc(ev.end_fmt) + ')' : ''} · ${esc(ev.visit_short || '')}</span>`;
     badge.className = 'badge rounded-pill px-3 py-2 text-bg-success fs-6';
     badge.innerHTML = '<i class="bi bi-unlock-fill me-1"></i> UNLOCKED';
+
+    if (pod) pod.className = 'fp-scanner-pod mx-auto mb-3 unlocked';
+    if (fpTitle) {
+      fpTitle.textContent = 'DOOR UNLOCKED · ACCESS GRANTED';
+      fpTitle.className = 'fw-bold mb-1 text-success';
+    }
+    if (hud) {
+      hud.innerHTML = `
+        <div class="d-flex flex-column flex-md-row align-items-center gap-3 text-start">
+          <img width="92" height="92" alt="" src="${esc(ev.photo)}" class="avatar-lg" style="width:92px;height:92px;border-color:#10b981">
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <span class="badge text-bg-success fs-6"><i class="bi bi-unlock-fill"></i> ALBAABKA WAA LA FURAY (UNLOCKED)</span>
+              ${fpRef ? `<span class="badge text-bg-dark border border-success font-monospace"><i class="bi bi-fingerprint text-success me-1"></i>FP Ref: ${esc(fpRef)}</span>` : ''}
+            </div>
+            <h5 class="fw-bold mb-0">${esc(ev.full_name)}</h5>
+            <div class="small text-muted font-monospace mb-1">${esc(ev.customer_code)}${ev.plan_name ? ' · ' + esc(ev.plan_name) : ''}${ev.end_fmt ? ' · Valid until ' + esc(ev.end_fmt) : ''}</div>
+            <div class="small text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>ZKTeco Biometric Verified at ${esc(ev.visit_short || '')} (${esc(ev.time_fmt || '')})</div>
+          </div>
+        </div>`;
+    }
   } else {
+    const mFp = String(evOrMsg).match(/\[FP #([^\]]+)\]/);
+    if (fpInp && mFp && mFp[1]) fpInp.value = mFp[1];
     banner.style.borderColor = '#f43f5e';
     banner.style.background = 'linear-gradient(90deg, rgba(244,63,94,0.28), rgba(15,23,42,0.96))';
     ico.style.background = '#f43f5e';
@@ -606,6 +636,25 @@ function showLiveDoorEvent(ok, evOrMsg) {
     sub.innerHTML = `<span class="text-warning">${esc(evOrMsg)}</span>`;
     badge.className = 'badge rounded-pill px-3 py-2 text-bg-danger fs-6';
     badge.innerHTML = '<i class="bi bi-lock-fill me-1"></i> LOCKED';
+
+    if (pod) pod.className = 'fp-scanner-pod mx-auto mb-3 denied';
+    if (fpTitle) {
+      fpTitle.textContent = 'DOOR LOCKED · ACCESS DENIED';
+      fpTitle.className = 'fw-bold mb-1 text-danger';
+    }
+    if (hud) {
+      hud.innerHTML = `
+        <div class="d-flex flex-column flex-md-row align-items-center gap-3 text-start">
+          <div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger"><i class="bi bi-shield-x fs-1"></i></div>
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <span class="badge text-bg-danger fs-6"><i class="bi bi-lock-fill"></i> ALBAABKA WAA XIRAN YAHAY</span>
+              ${mFp && mFp[1] ? `<span class="badge text-bg-dark border border-danger font-monospace"><i class="bi bi-fingerprint text-danger me-1"></i>FP Ref: ${esc(mFp[1])}</span>` : ''}
+            </div>
+            <div class="small text-danger fw-semibold">${esc(evOrMsg)}</div>
+          </div>
+        </div>`;
+    }
   }
 
   liveResetTimer = setTimeout(() => {
