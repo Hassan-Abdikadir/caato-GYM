@@ -20,7 +20,6 @@ final class Payment
             if ($amount <= 0) throw new RuntimeException('Enter a payment amount greater than zero.');
             if ($amount > $balance + 0.001) throw new RuntimeException('Amount exceeds the outstanding balance of ' . money($balance) . '.');
             if (empty($ms['method_name']) || $ms['method_status'] !== 'active') throw new RuntimeException('Select a valid payment method.');
-            if ($ms['method_req_ref'] && $ref === '') throw new RuntimeException($ms['method_name'] . ' payments need a transaction reference number.');
 
             $receiptNo = 'RC-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
             $pid = DB::insert('payments', [
@@ -34,8 +33,10 @@ final class Payment
             $upd = ['amount_paid' => $paid, 'payment_status' => $full ? 'paid' : 'partial'];
             if ($full && $ms['status'] === 'pending') {
                 $start = max($ms['start_date'], date('Y-m-d'));
-                $upd += ['status' => 'active', 'start_date' => $start,
-                         'end_date' => date('Y-m-d', strtotime($start . ' +' . ((int) $ms['duration_days'] - 1) . ' days'))];
+                $end = ($start === $ms['start_date'] && !empty($ms['end_date']))
+                    ? $ms['end_date']
+                    : date('Y-m-d', strtotime($start . ' +' . ((int) $ms['duration_days'] - 1) . ' days'));
+                $upd += ['status' => 'active', 'start_date' => $start, 'end_date' => $end];
             }
             DB::update('memberships', $upd, 'id=?', [$membershipId]);
 
