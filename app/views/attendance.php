@@ -206,7 +206,12 @@ foreach ($stats as $idx => $s):
                 ?>
                   <tr>
                     <td><span class="badge text-bg-dark font-monospace"><?= e($dv['branch_code']) ?></span></td>
-                    <td class="font-monospace fw-bold"><?= e($dv['sn']) ?></td>
+                    <td class="font-monospace fw-bold">
+                      <?= e($dv['sn']) ?>
+                      <?php if (!empty($dv['ip_address'])): ?>
+                        <small class="text-muted d-block fw-normal" style="font-size:0.68rem"><?= e($dv['ip_address']) ?>:4370</small>
+                      <?php endif; ?>
+                    </td>
                     <td class="small"><?= e($dv['name']) ?></td>
                     <td>
                       <span class="badge text-bg-<?= $online ? 'success' : 'secondary' ?>"><?= $online ? 'Online' : 'Standby' ?></span>

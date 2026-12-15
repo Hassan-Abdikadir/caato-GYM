@@ -2,20 +2,17 @@
 /**
  * CAATO GYM OS — ZKTeco Local Bridge (Online ADMS Relay + Offline LAN Port 4370 Listener)
  *
- * Works even when the ZKTeco device itself is OFFLINE (no internet) as long as
- * the Reception Windows PC has internet and is on the same LAN/Wi-Fi as the device!
- *
- * Mode 1 (HTTP ADMS Relay on Port 8080):
- *   php -S 0.0.0.0:8080 tools/zkteco-bridge.php
- *
- * Mode 2 (Offline ZKTeco Direct LAN Port 4370 Real-Time Listener):
- *   php tools/zkteco-bridge.php --pull 192.168.1.201 BRE2222560016
- *
- * Mode 3 (Cloud Handshake Test):
- *   php tools/zkteco-bridge.php BRE2222560016
+ * Pre-configured default for Branch 1:
+ *   Device IP : 192.168.100.252
+ *   Port      : 4370
+ *   Serial SN : BRE2222560016
+ *   Cloud     : https://caato-gym.vercel.app
  */
 
-$CLOUD_BASE = 'https://caato-gym.vercel.app';
+$CLOUD_BASE  = 'https://caato-gym.vercel.app';
+$DEFAULT_IP  = '192.168.100.252';
+$DEFAULT_PORT = 4370;
+$DEFAULT_SN  = 'BRE2222560016';
 
 function relay_to_cloud(string $url, string $method, string $rawBody = ''): array
 {
@@ -86,96 +83,136 @@ function zk_packet(int $cmd, int $sessionId, int $replyId, string $data = ''): s
     return pack('vvvv', $cmd, $chk, $sessionId, $replyId) . $data;
 }
 
-function run_offline_lan_pull(string $ip, string $sn, string $cloudBase): void
+function extract_zk_pin(string $payload): string
 {
-    if (!function_exists('socket_create')) {
-        fwrite(STDERR, "PHP sockets extension is not enabled. Enable extension=sockets in php.ini.\n");
-        exit(1);
+    // Standard ZKTeco RTEvent: ASCII PIN at start (null-terminated)
+    if (preg_match('/^([A-Za-z0-9_-]{1,24})\x00/', $payload, $m)) {
+        return $m[1];
     }
-    echo "Connecting to OFFLINE ZKTeco device at $ip:4370 (SN: $sn)...\n";
-    $sock = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
-    socket_set_option($sock, SOL_SOCKET, SO_RCVTIMEO, ['sec' => 5, 'usec' => 0]);
-
-    $sessionId = 0;
-    $replyId = 0;
-    $pkt = zk_packet(1000 /* CMD_CONNECT */, $sessionId, $replyId);
-    socket_sendto($sock, $pkt, strlen($pkt), 0, $ip, 4370);
-    $buf = ''; $fromIp = ''; $fromPort = 0;
-    if (@socket_recvfrom($sock, $buf, 1024, 0, $fromIp, $fromPort) === false || strlen($buf) < 8) {
-        fwrite(STDERR, "ERROR: No response from ZKTeco at $ip:4370. Check LAN cable/IP.\n");
-        exit(1);
+    if (preg_match('/^([A-Za-z0-9_-]{1,24})/', $payload, $m)) {
+        return $m[1];
     }
-    $hdr = unpack('vcmd/vchk/vsid/vrid', substr($buf, 0, 8));
-    $sessionId = $hdr['sid'];
-    $replyId = $hdr['rid'] + 1;
+    // Fallback: 2-byte little-endian numeric UID
+    if (strlen($payload) >= 2) {
+        $u = unpack('vuid', substr($payload, 0, 2));
+        if (!empty($u['uid'])) return (string) $u['uid'];
+    }
+    return '';
+}
 
-    // Register real-time events (EF_ATTLOG = 1 | EF_FINGER = 8)
-    $reg = zk_packet(500 /* CMD_REG_EVENT */, $sessionId, $replyId, pack('V', 1 | 8));
-    socket_sendto($sock, $reg, strlen($reg), 0, $ip, 4370);
-    @socket_recvfrom($sock, $buf, 1024, 0, $fromIp, $fromPort);
-    echo "CONNECTED! Listening for live finger touches on $ip:4370 -> forwarding to $cloudBase\n";
-
-    socket_set_option($sock, SOL_SOCKET, SO_RCVTIMEO, ['sec' => 3, 'usec' => 0]);
-    $lastPoll = 0;
+function run_offline_lan_pull(string $ip, int $port, string $sn, string $cloudBase): void
+{
+    // Outer auto-reconnect loop using built-in PHP streams (no php.ini extensions needed)
     while (true) {
-        $buf = '';
-        $n = @socket_recvfrom($sock, $buf, 4096, 0, $fromIp, $fromPort);
-        if ($n !== false && $n >= 8) {
-            $h = unpack('vcmd/vchk/vsid/vrid', substr($buf, 0, 8));
-            if ($h['cmd'] === 500 /* EF_EVENT */ && strlen($buf) >= 12) {
-                $evType = $h['sid'];
-                $payload = substr($buf, 8);
-                // Extract ASCII PIN from ATTLOG real-time event payload
-                if ($evType === 1 && preg_match('/^([A-Za-z0-9_-]{1,24})/', $payload, $m)) {
-                    $pin = $m[1];
-                    $ts = date('Y-m-d H:i:s');
-                    echo "[" . date('H:i:s') . "] Finger Touch Detected! PIN=$pin -> sending to Cloud...\n";
-                    [$code, $resp] = relay_to_cloud(
-                        $cloudBase . '/iclock/cdata?SN=' . urlencode($sn) . '&table=ATTLOG',
-                        'POST',
-                        "{$pin}\t{$ts}\t0\t1\t0\t0\n"
-                    );
-                    echo "  Cloud => HTTP $code: " . trim($resp) . "\n";
-                    // Check if cloud queued AC_UNLOCK
-                    [, $cmdResp] = relay_to_cloud($cloudBase . '/iclock/getrequest?SN=' . urlencode($sn), 'GET');
-                    if (stripos($cmdResp, 'AC_UNLOCK') !== false) {
-                        $replyId++;
-                        $unlock = zk_packet(31 /* CMD_UNLOCK */, $sessionId, $replyId, pack('V', 5));
-                        socket_sendto($sock, $unlock, strlen($unlock), 0, $ip, 4370);
-                        echo "  -> Sent UNLOCK command to ZKTeco door!\n";
+        echo "[" . date('H:i:s') . "] Connecting to ZKTeco $ip:$port (SN: $sn)...\n";
+        $sock = @stream_socket_client("udp://{$ip}:{$port}", $errno, $errstr, 5);
+        if (!$sock) {
+            echo "[" . date('H:i:s') . "] Socket open failed ($errstr). Retrying in 5s...\n";
+            sleep(5);
+            continue;
+        }
+        stream_set_timeout($sock, 5);
+
+        $sessionId = 0;
+        $replyId = 0;
+        $pkt = zk_packet(1000 /* CMD_CONNECT */, $sessionId, $replyId);
+        @fwrite($sock, $pkt);
+
+        $buf = @fread($sock, 1024);
+        if ($buf === false || strlen($buf) < 8) {
+            echo "[" . date('H:i:s') . "] No response from $ip:$port. Retrying in 5s...\n";
+            @fclose($sock);
+            sleep(5);
+            continue;
+        }
+
+        $hdr = unpack('vcmd/vchk/vsid/vrid', substr($buf, 0, 8));
+        $sessionId = $hdr['sid'];
+        $replyId = $hdr['rid'] + 1;
+
+        // Register real-time events (EF_ATTLOG = 1 | EF_ENROLLFINGER = 8)
+        $reg = zk_packet(500 /* CMD_REG_EVENT */, $sessionId, $replyId, pack('V', 1 | 8));
+        @fwrite($sock, $reg);
+        @fread($sock, 1024);
+
+        // Notify Cloud immediately that device is online
+        relay_to_cloud($cloudBase . '/iclock/cdata?SN=' . urlencode($sn), 'GET');
+        echo "[" . date('H:i:s') . "] CONNECTED! Listening live on $ip:$port -> Cloud: $cloudBase\n";
+
+        stream_set_timeout($sock, 2);
+        $lastPoll = 0;
+        $lastHeartbeat = time();
+
+        while (true) {
+            $buf = @fread($sock, 4096);
+            if ($buf !== false && strlen($buf) >= 8) {
+                $lastHeartbeat = time();
+                $h = unpack('vcmd/vchk/vsid/vrid', substr($buf, 0, 8));
+                if ($h['cmd'] === 500 /* EF_EVENT */ && strlen($buf) >= 10) {
+                    $evType = $h['sid'];
+                    $payload = substr($buf, 8);
+                    if (in_array($evType, [1, 8, 32], true)) {
+                        $pin = extract_zk_pin($payload);
+                        if ($pin !== '' && $pin !== '0') {
+                            $ts = date('Y-m-d H:i:s');
+                            echo "[" . date('H:i:s') . "] Finger Touch! PIN=$pin -> Cloud...\n";
+                            [$code, $resp] = relay_to_cloud(
+                                $cloudBase . '/iclock/cdata?SN=' . urlencode($sn) . '&table=ATTLOG',
+                                'POST',
+                                "{$pin}\t{$ts}\t0\t1\t0\t0\n"
+                            );
+                            echo "  Cloud => HTTP $code: " . trim($resp) . "\n";
+                            [, $cmdResp] = relay_to_cloud($cloudBase . '/iclock/getrequest?SN=' . urlencode($sn), 'GET');
+                            if (stripos($cmdResp, 'AC_UNLOCK') !== false) {
+                                $replyId++;
+                                $unlock = zk_packet(31 /* CMD_UNLOCK */, $sessionId, $replyId, pack('V', 5));
+                                @fwrite($sock, $unlock);
+                                echo "  -> Sent UNLOCK to ZKTeco door!\n";
+                            }
+                        }
                     }
+                    $ack = zk_packet(2000 /* CMD_ACK_OK */, $sessionId, 0);
+                    @fwrite($sock, $ack);
                 }
-                // ACK event
-                $ack = zk_packet(2000 /* CMD_ACK_OK */, $sessionId, 0);
-                socket_sendto($sock, $ack, strlen($ack), 0, $ip, 4370);
             }
-        }
-        // Keep-alive & remote unlock poll every 10s
-        if (time() - $lastPoll >= 10) {
-            $lastPoll = time();
-            [, $cmdResp] = relay_to_cloud($cloudBase . '/iclock/getrequest?SN=' . urlencode($sn), 'GET');
-            if (stripos($cmdResp, 'AC_UNLOCK') !== false) {
+
+            // Poll Cloud every 8s for remote AC_UNLOCK commands
+            if (time() - $lastPoll >= 8) {
+                $lastPoll = time();
+                [, $cmdResp] = relay_to_cloud($cloudBase . '/iclock/getrequest?SN=' . urlencode($sn), 'GET');
+                if (stripos($cmdResp, 'AC_UNLOCK') !== false) {
+                    $replyId++;
+                    $unlock = zk_packet(31 /* CMD_UNLOCK */, $sessionId, $replyId, pack('V', 5));
+                    @fwrite($sock, $unlock);
+                    echo "[" . date('H:i:s') . "] Remote UNLOCK triggered from Cloud!\n";
+                }
+            }
+
+            // Keep UDP session alive every 25s
+            if (time() - $lastHeartbeat >= 25) {
+                $lastHeartbeat = time();
                 $replyId++;
-                $unlock = zk_packet(31 /* CMD_UNLOCK */, $sessionId, $replyId, pack('V', 5));
-                socket_sendto($sock, $unlock, strlen($unlock), 0, $ip, 4370);
-                echo "[" . date('H:i:s') . "] Remote UNLOCK triggered from Cloud!\n";
+                $ping = zk_packet(1100 /* CMD_VERSION */, $sessionId, $replyId);
+                if (@fwrite($sock, $ping) === false) {
+                    echo "[" . date('H:i:s') . "] Socket lost, reconnecting...\n";
+                    break;
+                }
             }
         }
+        @fclose($sock);
+        sleep(2);
     }
 }
 
 if (PHP_SAPI === 'cli') {
     if (($argv[1] ?? '') === '--pull') {
-        $devIp = $argv[2] ?? '';
-        $devSn = $argv[3] ?? 'BRE2222560016';
-        if ($devIp === '') {
-            fwrite(STDERR, "Usage: php tools/zkteco-bridge.php --pull <ZKTECO_IP> <DEVICE_SN>\n");
-            exit(1);
-        }
-        run_offline_lan_pull($devIp, $devSn, $CLOUD_BASE);
+        $devIp   = $argv[2] ?? $DEFAULT_IP;
+        $devSn   = $argv[3] ?? $DEFAULT_SN;
+        $devPort = (int) ($argv[4] ?? $DEFAULT_PORT);
+        run_offline_lan_pull($devIp, $devPort, $devSn, $CLOUD_BASE);
         exit(0);
     }
-    $sn = $argv[1] ?? 'BRE2222560016';
+    $sn = $argv[1] ?? $DEFAULT_SN;
     $url = $CLOUD_BASE . '/iclock/cdata?SN=' . urlencode($sn);
     [$code, $body] = relay_to_cloud($url, 'GET');
     echo "Cloud Handshake Test ($url) => HTTP $code\n$body\n";

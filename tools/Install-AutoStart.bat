@@ -1,25 +1,15 @@
 @echo off
-title CAATO GYM - Install ZKTeco Bridge Auto-Start
+title CAATO GYM - Install ZKTeco Auto-Start (192.168.100.252:4370)
 echo ============================================================
-echo   CAATO GYM - Auto-Start Installer (No Manual Click Needed)
+echo   CAATO GYM - Installing Silent Auto-Start
+echo   Device : 192.168.100.252:4370 (SN: BRE2222560016)
+echo   Cloud  : https://caato-gym.vercel.app
 echo ============================================================
 echo.
-echo Select Connection Mode for Auto-Start:
-echo   [1] HTTP ADMS Relay (Port 8080)
-echo   [2] Offline LAN Pull (Port 4370)
-echo.
-set /p mode="Choose 1 or 2: "
 
 set "BRIDGE=%~dp0zkteco-bridge.php"
 set "VBS=%~dp0Run-ZKTeco-Hidden.vbs"
-
-if "%mode%"=="2" (
-    set /p devip="Enter ZKTeco Device IP (e.g. 192.168.1.201): "
-    set /p devsn="Enter ZKTeco Serial Number (e.g. BRE2222560016): "
-    set "CMD=php ""%BRIDGE%"" --pull %devip% %devsn%"
-) else (
-    set "CMD=php -S 0.0.0.0:8080 ""%BRIDGE%"""
-)
+set "CMD=php ""%BRIDGE%"" --pull 192.168.100.252 BRE2222560016 4370"
 
 > "%VBS%" echo Set WshShell = CreateObject("WScript.Shell")
 >> "%VBS%" echo WshShell.Run "%CMD%", 0, False
@@ -31,7 +21,7 @@ if errorlevel 1 (
 
 wscript.exe "%VBS%"
 echo.
-echo DONE! ZKTeco Bridge is now running SILENTLY in the background
-echo and will auto-start every time this Windows PC turns on.
+echo DONE! CAATO ZKTeco Bridge (192.168.100.252:4370) is now running
+echo SILENTLY in the background and will auto-start on every boot!
 echo ============================================================
 pause
