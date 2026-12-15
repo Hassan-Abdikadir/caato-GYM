@@ -1,5 +1,16 @@
 @echo off
 title CAATO GYM - Install ZKTeco Auto-Start (192.168.100.252:4370)
+set "PHP_BIN=php"
+where php >nul 2>&1 || (
+    if exist "C:\xampp\php\php.exe" (set "PHP_BIN=C:\xampp\php\php.exe") ^
+    else if exist "D:\xampp\php\php.exe" (set "PHP_BIN=D:\xampp\php\php.exe") ^
+    else if exist "C:\php\php.exe" (set "PHP_BIN=C:\php\php.exe") ^
+    else (
+        echo ERROR: PHP not found! Please install XAMPP or PHP and try again.
+        pause
+        exit /b 1
+    )
+)
 echo ============================================================
 echo   CAATO GYM - Installing Silent Auto-Start
 echo   Device : 192.168.100.252:4370 (SN: BRE2222560016)
@@ -9,7 +20,7 @@ echo.
 
 set "BRIDGE=%~dp0zkteco-bridge.php"
 set "VBS=%~dp0Run-ZKTeco-Hidden.vbs"
-set "CMD=php ""%BRIDGE%"" --pull 192.168.100.252 BRE2222560016 4370"
+set "CMD=""%PHP_BIN%"" ""%BRIDGE%"" --pull 192.168.100.252 BRE2222560016 4370"
 
 > "%VBS%" echo Set WshShell = CreateObject("WScript.Shell")
 >> "%VBS%" echo WshShell.Run "%CMD%", 0, False
