@@ -1,23 +1,30 @@
 @echo off
 title CAATO GYM - Standalone ZKTeco Auto-Service (No PHP Needed)
 echo ============================================================
-echo   CAATO FITNESS GYM - Mogadishu Branch 1 Auto-Installer
+echo   CAATO FITNESS GYM - Branch 1 Auto-Installer
 echo   ZKTeco: 192.168.100.252:4370  |  SN: BRE2222560016
 echo   Cloud : https://caato-gym.vercel.app
 echo ============================================================
 echo.
 
 set "APPDIR=%ProgramData%\CaatoZKTeco"
+if not exist "%APPDIR%" mkdir "%APPDIR%" 2>nul
+if not exist "%APPDIR%" set "APPDIR=%LOCALAPPDATA%\CaatoZKTeco"
 if not exist "%APPDIR%" mkdir "%APPDIR%"
 
 set "PS1=%APPDIR%\caato-zkteco-service.ps1"
 set "VBS=%APPDIR%\run-hidden.vbs"
+set "LOG=%APPDIR%\bridge.log"
 
 > "%PS1%" (
 echo $ErrorActionPreference = 'SilentlyContinue'
 echo $ip = '192.168.100.252'; $port = 4370; $sn = 'BRE2222560016'
-echo $cloud = 'https://caato-gym.vercel.app'
+echo $cloud = 'https://caato-gym.vercel.app'; $log = '%LOG%'
+echo $created = $false
+echo $mtx = New-Object System.Threading.Mutex^($true, 'Local\CaatoZKTecoBridgeMutex', [ref]$created^)
+echo if ^(-not $created^) { exit 0 }
 echo [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+echo function Write-Log^([string]$m^) { try { Add-Content -Path $log -Value "^($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'^)) $m" } catch {} }
 echo function Zk-Checksum^([byte[]]$p^) {
 echo     $s = 0
 echo     for^($i=0; $i -lt $p.Length; $i+=2^) {
@@ -35,6 +42,7 @@ echo     if^($data.Length -gt 0^) { $data.CopyTo^($b,8^) }
 echo     [BitConverter]::GetBytes^([uint16]^(Zk-Checksum $b^)^).CopyTo^($b,2^)
 echo     return $b
 echo }
+echo Write-Log "Service started for $ip`:$port SN=$sn"
 echo while ^($true^) {
 echo     try {
 echo         $udp = New-Object System.Net.Sockets.UdpClient
@@ -49,7 +57,7 @@ echo         $sid = [BitConverter]::ToUInt16^($buf, 4^); $rid = [BitConverter]::
 echo         $reg = Zk-Pkt 500 $sid $rid ^([BitConverter]::GetBytes^([uint32]9^)^)
 echo         [void]$udp.Send^($reg, $reg.Length, $ep^)
 echo         try { [void]$udp.Receive^([ref]$rep^) } catch {}
-echo         try { Invoke-RestMethod "$cloud/iclock/cdata?SN=$sn" -TimeoutSec 10 ^| Out-Null } catch {}
+echo         try { Invoke-RestMethod "$cloud/iclock/cdata?SN=$sn" -TimeoutSec 10 ^| Out-Null; Write-Log "Connected $ip`:$port & Cloud OK" } catch { Write-Log "Cloud handshake failed" }
 echo         $udp.Client.ReceiveTimeout = 2000
 echo         $lastPoll = [DateTime]::UtcNow; $lastPing = [DateTime]::UtcNow
 echo         while ^($true^) {
@@ -59,11 +67,12 @@ echo                 if ^($ev.Length -ge 10^) {
 echo                     $lastPing = [DateTime]::UtcNow
 echo                     $ecmd = [BitConverter]::ToUInt16^($ev, 0^); $etype = [BitConverter]::ToUInt16^($ev, 4^)
 echo                     if ^($ecmd -eq 500 -and ^($etype -in 1,8,32^)^) {
-echo                         $raw = [Text.Encoding]::ASCII.GetString^($ev, 8, [Math]::Min^(24, $ev.Length - 8^)^)
-echo                         if ^($raw -match '^([A-Za-z0-9_-]{1,24})'^) {
-echo                             $pin = $Matches[1]; $ts = ^(Get-Date^).ToString^('yyyy-MM-dd HH:mm:ss'^)
+echo                         $raw = [Text.Encoding]::ASCII.GetString^($ev, 8, [Math]::Min^(24, $ev.Length - 8^)^).Trim^([char]0^)
+echo                         $pin = if ^($raw -match '^([A-Za-z0-9_-]{1,24})'^) { $Matches[1] } elseif ^($ev.Length -ge 10^) { [string][BitConverter]::ToUInt16^($ev, 8^) } else { '' }
+echo                         if ^($pin -and $pin -ne '0'^) {
+echo                             $ts = ^(Get-Date^).ToString^('yyyy-MM-dd HH:mm:ss'^)
 echo                             $body = "$pin`t$ts`t0`t1`t0`t0`n"
-echo                             try { Invoke-RestMethod -Method Post -Uri "$cloud/iclock/cdata?SN=$sn&table=ATTLOG" -Body $body -ContentType 'text/plain' -TimeoutSec 10 ^| Out-Null } catch {}
+echo                             try { $r = Invoke-RestMethod -Method Post -Uri "$cloud/iclock/cdata?SN=$sn&table=ATTLOG" -Body $body -ContentType 'text/plain' -TimeoutSec 10; Write-Log "Touch PIN=$pin => $r" } catch { Write-Log "Touch PIN=$pin post error" }
 echo                         }
 echo                     }
 echo                     $ack = Zk-Pkt 2000 $sid 0
@@ -78,7 +87,7 @@ echo                     if ^($cmds -match 'C:(\d+):.*AC_UNLOCK'^) {
 echo                         $rid++; $ul = Zk-Pkt 31 $sid $rid ^([BitConverter]::GetBytes^([uint32]5^)^)
 echo                         [void]$udp.Send^($ul, $ul.Length, $ep^)
 echo                         $ackBody = "ID=$($Matches[1])&Return=0&CMD=DATA`n"
-echo                         try { Invoke-RestMethod -Method Post -Uri "$cloud/iclock/devicecmd?SN=$sn" -Body $ackBody -ContentType 'text/plain' -TimeoutSec 10 ^| Out-Null } catch {}
+echo                         try { Invoke-RestMethod -Method Post -Uri "$cloud/iclock/devicecmd?SN=$sn" -Body $ackBody -ContentType 'text/plain' -TimeoutSec 10 ^| Out-Null; Write-Log "Door UNLOCKED (CMD #$($Matches[1]))" } catch {}
 echo                     }
 echo                 } catch {}
 echo             }
@@ -88,7 +97,7 @@ echo                 $pg = Zk-Pkt 1100 $sid $rid
 echo                 [void]$udp.Send^($pg, $pg.Length, $ep^)
 echo             }
 echo         }
-echo     } catch { Start-Sleep 5 }
+echo     } catch { Write-Log "Retry 5s ($($_.Exception.Message))"; Start-Sleep 5 }
 echo }
 )
 
@@ -102,7 +111,8 @@ if errorlevel 1 (
 wscript.exe "%VBS%"
 
 echo.
-echo [OK] Installed to %APPDIR% and running silently forever!
+echo [OK] Installed to %APPDIR% and running silently!
+echo Log file: %LOG%
 echo Even after PC restart, it starts automatically with zero clicks.
 echo ============================================================
 pause

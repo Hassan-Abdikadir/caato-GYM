@@ -50,7 +50,10 @@ try {
         if (!Auth::can('attendance.checkin') && !Auth::can('branches.manage')) {
             json_out(['ok' => false, 'message' => 'Access denied.'], 403);
         }
-        $file = ROOT . '/tools/Caato-ZKTeco-Mogadishu-Setup.bat';
+        $file = ROOT . '/tools/CAATO-ZKTeco-Package/Caato-ZKTeco-Setup.bat';
+        if (!is_file($file)) {
+            $file = ROOT . '/tools/Caato-ZKTeco-Mogadishu-Setup.bat';
+        }
         if (!is_file($file)) {
             json_out(['ok' => false, 'message' => 'Bridge installer not found.'], 404);
         }
