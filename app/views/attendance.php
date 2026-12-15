@@ -218,6 +218,7 @@ foreach ($stats as $idx => $s):
                       <small class="text-muted d-block" style="font-size:0.68rem"><?= $dv['last_seen'] ? fmt_dt($dv['last_seen']) : 'Waiting push' ?></small>
                     </td>
                     <td class="text-end text-nowrap">
+                      <a href="<?= url('api', ['action' => 'download_zkteco_bridge', 'sn' => $dv['sn'], 'ip' => $dv['ip_address'] ?: '192.168.100.252']) ?>" class="btn btn-sm btn-outline-info py-0 px-2" title="Download 1-Click PC Auto-Bridge (.bat)"><i class="bi bi-download"></i> Bridge</a>
                       <form method="post" class="d-inline">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="unlock_device">

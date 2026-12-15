@@ -45,6 +45,32 @@ try {
         json_out($res);
     }
 
+    // Download Standalone ZKTeco Windows Auto-Service Installer (.bat)
+    if ($a === 'download_zkteco_bridge') {
+        if (!Auth::can('attendance.checkin') && !Auth::can('branches.manage')) {
+            json_out(['ok' => false, 'message' => 'Access denied.'], 403);
+        }
+        $file = ROOT . '/tools/Caato-ZKTeco-Mogadishu-Setup.bat';
+        if (!is_file($file)) {
+            json_out(['ok' => false, 'message' => 'Bridge installer not found.'], 404);
+        }
+        $content = (string) file_get_contents($file);
+        $sn = preg_replace('/[^A-Za-z0-9_-]/', '', (string) req('sn', ''));
+        $ip = filter_var(trim((string) req('ip', '')), FILTER_VALIDATE_IP) ?: '';
+        if ($sn !== '') {
+            $content = str_replace('BRE2222560016', $sn, $content);
+        }
+        if ($ip !== '') {
+            $content = str_replace('192.168.100.252', $ip, $content);
+        }
+        $fname = 'Caato-ZKTeco-' . ($sn ?: 'Setup') . '.bat';
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="' . $fname . '"');
+        header('Content-Length: ' . strlen($content));
+        echo $content;
+        exit;
+    }
+
     // Live ZKTeco Fingerprint Capture for Registration Form (polls newest unregistered FP touch)
     if ($a === 'live_fp_capture') {
         if (!Auth::can('customers.create')) {
