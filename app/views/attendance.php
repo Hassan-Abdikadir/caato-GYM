@@ -98,7 +98,7 @@ foreach ($stats as $idx => $s):
         <select id="branchSel" class="form-select form-select-sm fw-bold" style="min-width:210px"><?= opts($branches, '', 'id', 'name') ?></select>
       <?php else: ?>
         <input type="hidden" id="branchSel" value="<?= (int) Auth::branchId() ?>">
-        <span class="badge text-bg-dark py-2 px-3"><span class="pulse-dot me-1"></span> <?= e(short_branch(Auth::user()['branch_name'])) ?></span>
+        <span class="badge text-bg-dark py-2 px-3"><span class="pulse-dot me-1"></span> <?= e(short_branch(Auth::user()['branch_name'] ?? 'Branch')) ?></span>
       <?php endif; ?>
     </div>
   </div>
