@@ -8,6 +8,10 @@ require __DIR__ . '/app/core/bootstrap.php';
 
 header('Content-Type: text/plain; charset=UTF-8');
 header('Cache-Control: no-store');
+// Strip browser-only security/cookie headers so embedded ZKTeco HTTP clients parse responses cleanly
+foreach (['Set-Cookie', 'Content-Security-Policy', 'Strict-Transport-Security', 'Permissions-Policy', 'X-Frame-Options'] as $h) {
+    header_remove($h);
+}
 
 $sn    = trim((string) ($_GET['SN'] ?? $_POST['SN'] ?? ''));
 $uri   = (string) ($_SERVER['REQUEST_URI'] ?? '');
@@ -30,6 +34,16 @@ if (!$dev || $dev['status'] !== 'active') {
     }
 }
 
+// 0. Ping / Registry endpoints used by newer ZKTeco Push 2.x/3.x firmware
+if (stripos($uri, '/ping') !== false) {
+    echo "OK\n";
+    exit;
+}
+if (stripos($uri, '/registry') !== false) {
+    echo "RegistryCode=CAATOGYM\n";
+    exit;
+}
+
 // 1. Handshake (GET /iclock/cdata)
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && stripos($uri, 'getrequest') === false) {
     echo "GET OPTION FROM: {$sn}\n"
@@ -40,10 +54,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && stripos($uri, 'getrequest') === fals
        . "Delay=10\n"
        . "TransTimes=00:00;14:05\n"
        . "TransInterval=1\n"
-       . "TransFlag=1111000000\n"
+       . "TransFlag=1111111111\n"
        . "TimeZone=3\n"
        . "Realtime=1\n"
-       . "Encrypt=0\n";
+       . "Encrypt=0\n"
+       . "ServerVer=2.4.1 20100101\n"
+       . "PushProtVer=2.4.1\n";
     exit;
 }
 
@@ -85,7 +101,10 @@ $raw = (string) file_get_contents('php://input');
 $lines = array_filter(array_map('trim', preg_split('/\r?\n/', $raw)));
 $processed = 0;
 
-if (($table === 'ATTLOG' || $table === 'RTLOG') && $dev) {
+$isPunchTable = in_array($table, ['ATTLOG', 'RTLOG', 'RTDATA'], true)
+    || ($table === '' && $_SERVER['REQUEST_METHOD'] === 'POST' && stripos($raw, 'FP PIN=') === false && $lines);
+
+if ($isPunchTable && $dev) {
     foreach ($lines as $ln) {
         if ($table === 'RTLOG' || stripos($ln, 'Pin=') !== false) {
             preg_match('/(?:^|\t|\s)Pin=([^\t\s]+)/i', $ln, $mPin);

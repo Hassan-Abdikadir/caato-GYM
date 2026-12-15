@@ -261,7 +261,8 @@ foreach ($stats as $idx => $s):
               <button class="btn btn-brand btn-sm w-100"><i class="bi bi-check2-circle"></i> Link Terminal to Cloud Push</button>
               <div class="mt-2 p-2 rounded-3 border bg-dark bg-opacity-25" style="font-size:0.72rem">
                 <div class="fw-bold text-warning mb-1"><i class="bi bi-router-fill me-1"></i> ZKTeco Device Settings (Menu &rarr; Comm &rarr; Cloud Server):</div>
-                <div>Server Address: <code><?= e($_SERVER['HTTP_HOST'] ?? 'caato-gym.vercel.app') ?></code> &middot; Port: <code>443</code> &middot; HTTPS: <code>ON</code></div>
+                <div><strong>1) Direct HTTPS:</strong> Server: <code><?= e($_SERVER['HTTP_HOST'] ?? 'caato-gym.vercel.app') ?></code> &middot; Port: <code>443</code> &middot; HTTPS: <code>ON</code> &middot; Domain: <code>ON</code></div>
+                <div class="mt-1"><strong>2) HTTP Bridge (Haddii HTTPS diido):</strong> Fur <code>tools\Start-ZKTeco-Bridge.bat</code> &rarr; Server: <code>&lt;PC IP&gt;</code> &middot; Port: <code>8080</code> &middot; HTTPS: <code>OFF</code></div>
               </div>
             </form>
           </div>
