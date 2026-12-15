@@ -85,11 +85,16 @@ $raw = (string) file_get_contents('php://input');
 $lines = array_filter(array_map('trim', preg_split('/\r?\n/', $raw)));
 $processed = 0;
 
-if ($table === 'ATTLOG' && $dev) {
+if (($table === 'ATTLOG' || $table === 'RTLOG') && $dev) {
     foreach ($lines as $ln) {
-        $cols = explode("\t", $ln);
-        $pin = trim((string) ($cols[0] ?? ''));
-        if ($pin === '') continue;
+        if ($table === 'RTLOG' || stripos($ln, 'Pin=') !== false) {
+            preg_match('/(?:^|\t|\s)Pin=([^\t\s]+)/i', $ln, $mPin);
+            $pin = trim((string) ($mPin[1] ?? ''));
+        } else {
+            $cols = explode("\t", $ln);
+            $pin = trim((string) ($cols[0] ?? ''));
+        }
+        if ($pin === '' || $pin === '0') continue;
         $c = Customer::findByFingerprint($pin);
         if ($c) {
             $res = Attendance::checkIn((int) $c['id'], (int) $dev['branch_id'], 'zkteco_adms');
@@ -103,6 +108,7 @@ if ($table === 'ATTLOG' && $dev) {
             $processed++;
         } else {
             notify('access_denied', 'Door Locked · Unknown Fingerprint', "Unregistered Fingerprint [FP #{$pin}] scanned on {$dev['name']}", (int) $dev['branch_id']);
+            $processed++;
         }
     }
     echo "OK: {$processed}\n";
