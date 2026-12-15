@@ -45,6 +45,39 @@ try {
         json_out($res);
     }
 
+    // Live ZKTeco Fingerprint Capture for Registration Form (polls newest unregistered FP touch)
+    if ($a === 'live_fp_capture') {
+        if (!Auth::can('customers.create')) {
+            json_out(['ok' => false, 'message' => 'Access denied.'], 403);
+        }
+        $lastId = (int) req('last_id', 0);
+        $br = Auth::canManageBranches() ? (int) req('branch_id', 0) : (int) Auth::branchId();
+        if ($lastId <= 0) {
+            $maxId = (int) DB::val("SELECT COALESCE(MAX(id), 0) FROM notifications WHERE type IN ('access_denied','fp_capture')");
+            json_out(['ok' => true, 'latest_id' => $maxId, 'captured' => false]);
+        }
+        $nBr = $br ? ' AND branch_id=?' : '';
+        $params = array_filter([$lastId, $br ?: null], fn($x) => $x !== null);
+        $rows = DB::all("SELECT id, message FROM notifications WHERE id > ? AND type IN ('access_denied','fp_capture') AND created_at >= DATE_SUB(NOW(), INTERVAL 30 SECOND)$nBr ORDER BY id DESC LIMIT 5", $params);
+        $latestId = $lastId;
+        foreach ($rows as $r) {
+            $latestId = max($latestId, (int) $r['id']);
+            if (preg_match('/\[FP #([^\]]+)\]/', (string) $r['message'], $m)) {
+                $pin = trim($m[1]);
+                $dup = Customer::findByFingerprint($pin);
+                json_out([
+                    'ok'        => true,
+                    'latest_id' => $latestId,
+                    'captured'  => true,
+                    'pin'       => $pin,
+                    'duplicate' => (bool) $dup,
+                    'owner'     => $dup ? "{$dup['full_name']} ({$dup['customer_code']})" : null,
+                ]);
+            }
+        }
+        json_out(['ok' => true, 'latest_id' => $latestId, 'captured' => false]);
+    }
+
     // Real-Time Live Biometric Door Feed (polled by Door Console)
     if ($a === 'live_door_feed') {
         if (!Auth::can('attendance.view')) {

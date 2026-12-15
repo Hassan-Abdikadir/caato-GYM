@@ -44,13 +44,18 @@ $defaultEnd = $v['date_end'] ?? date('Y-m-d', strtotime('+30 days'));
 
         <!-- 1. ID -->
         <div class="mb-3">
-          <label class="form-label small fw-semibold text-white mb-1">
-            ID: <span class="text-info fw-normal ms-1">(Member / Fingerprint ID)</span>
-          </label>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold text-white mb-0">
+              ID: <span class="text-info fw-normal ms-1">(Member / Fingerprint ID)</span>
+            </label>
+            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25" id="regFpBadge">
+              <i class="bi bi-broadcast me-1"></i>Waiting for ZKTeco Touch…
+            </span>
+          </div>
           <div class="input-group">
             <span class="input-group-text bg-dark border-secondary border-opacity-50 text-warning"><i class="bi bi-fingerprint"></i></span>
-            <input type="text" name="fingerprint_id" class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold"
-                   value="<?= e($v['fingerprint_id'] ?? $nextId) ?>" placeholder="Auto ID (e.g. <?= e($nextId) ?>)">
+            <input type="text" name="fingerprint_id" id="regFpInput" class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold font-monospace"
+                   value="<?= e($v['fingerprint_id'] ?? '') ?>" placeholder="Touch ZKTeco device or scan finger…">
           </div>
         </div>
 
@@ -171,4 +176,34 @@ document.querySelectorAll('.quick-dur-btn').forEach(btn => {
     if (planId) document.getElementById('regPlanId').value = planId;
   });
 });
+
+// Live ZKTeco Fingerprint Capture (auto-fills ID when customer touches ZKTeco device)
+let regFpLastId = 0;
+async function pollRegFingerprint() {
+  try {
+    const brSel = document.querySelector('select[name="branch_id"]');
+    const br = brSel ? brSel.value : '';
+    const res = await fetch(`${CAATO.api}&action=live_fp_capture&last_id=${regFpLastId}&branch_id=${encodeURIComponent(br)}`);
+    const j = await res.json();
+    if (!j.ok) return;
+    const wasInit = (regFpLastId === 0);
+    regFpLastId = j.latest_id || regFpLastId;
+    if (wasInit || !j.captured) return;
+
+    const inp = document.getElementById('regFpInput');
+    const badge = document.getElementById('regFpBadge');
+    if (j.duplicate) {
+      badge.className = 'badge bg-danger bg-opacity-25 text-danger border border-danger';
+      badge.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>FP #${j.pin} belongs to ${j.owner}`;
+      inp.style.borderColor = '#f43f5e';
+    } else {
+      inp.value = j.pin;
+      inp.style.borderColor = '#10b981';
+      badge.className = 'badge bg-success bg-opacity-25 text-success border border-success';
+      badge.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>Captured ZKTeco FP #${j.pin}`;
+    }
+  } catch (e) {}
+}
+pollRegFingerprint();
+setInterval(pollRegFingerprint, 1500);
 </script>

@@ -283,8 +283,13 @@ page_banner(
           </div>
         <?php endif; ?>
         <div class="mb-2">
-          <label class="form-label small fw-semibold text-white mb-1">ID:</label>
-          <input type="text" name="fingerprint_id" class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold" value="<?= e($qNextId) ?>">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold text-white mb-0">ID (Fingerprint):</label>
+            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25" id="modalFpBadge" style="font-size:0.68rem">
+              <i class="bi bi-broadcast me-1"></i>Waiting for ZKTeco…
+            </span>
+          </div>
+          <input type="text" name="fingerprint_id" id="modalFpInput" class="form-control bg-dark text-white border-secondary border-opacity-50 fw-semibold font-monospace" value="" placeholder="Touch ZKTeco device or scan finger…">
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold text-white mb-1">Name: <span class="text-danger">*</span></label>
@@ -377,5 +382,43 @@ document.querySelectorAll('.modal-quick-dur').forEach(btn => {
     if (planId) document.getElementById('modalRegPlanId').value = planId;
   });
 });
+
+let modalFpLastId = 0, modalFpTimer = null;
+async function pollModalFingerprint() {
+  try {
+    const brSel = document.querySelector('#quickRegModal select[name="branch_id"]');
+    const br = brSel ? brSel.value : '';
+    const res = await fetch(`${CAATO.api}&action=live_fp_capture&last_id=${modalFpLastId}&branch_id=${encodeURIComponent(br)}`);
+    const j = await res.json();
+    if (!j.ok) return;
+    const wasInit = (modalFpLastId === 0);
+    modalFpLastId = j.latest_id || modalFpLastId;
+    if (wasInit || !j.captured) return;
+
+    const inp = document.getElementById('modalFpInput');
+    const badge = document.getElementById('modalFpBadge');
+    if (j.duplicate) {
+      badge.className = 'badge bg-danger bg-opacity-25 text-danger border border-danger';
+      badge.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>FP #${j.pin} belongs to ${j.owner}`;
+      inp.style.borderColor = '#f43f5e';
+    } else {
+      inp.value = j.pin;
+      inp.style.borderColor = '#10b981';
+      badge.className = 'badge bg-success bg-opacity-25 text-success border border-success';
+      badge.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>Captured ZKTeco FP #${j.pin}`;
+    }
+  } catch (e) {}
+}
+const qModalEl = document.getElementById('quickRegModal');
+if (qModalEl) {
+  qModalEl.addEventListener('shown.bs.modal', () => {
+    modalFpLastId = 0;
+    pollModalFingerprint();
+    modalFpTimer = setInterval(pollModalFingerprint, 1500);
+  });
+  qModalEl.addEventListener('hidden.bs.modal', () => {
+    if (modalFpTimer) { clearInterval(modalFpTimer); modalFpTimer = null; }
+  });
+}
 </script>
 <?php endif; ?>

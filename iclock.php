@@ -153,6 +153,9 @@ if ($table === 'OPERLOG') {
                     ZKTeco::syncMemberToAllDevices((int) $c['id']);
                     audit('zkteco_fp_sync', 'customer', (int) $c['id'], "Synced fingerprint template from $sn to all branches");
                     $processed++;
+                } elseif ($dev) {
+                    notify('fp_capture', 'New ZKTeco Fingerprint Enrolled', "New Fingerprint [FP #{$pin}] ready on {$dev['name']}", (int) $dev['branch_id']);
+                    $processed++;
                 }
             }
         }
