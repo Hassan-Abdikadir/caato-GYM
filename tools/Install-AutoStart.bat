@@ -18,6 +18,11 @@ echo   Cloud  : https://caato-gym.vercel.app
 echo ============================================================
 echo.
 
+echo Checking ZKTeco LAN & Cloud Connectivity...
+ping -n 1 -w 1500 192.168.100.252 >nul 2>&1 && (echo [OK] ZKTeco 192.168.100.252 reachable on LAN.) || (echo [WARN] 192.168.100.252 did not reply to ping yet - bridge will keep retrying.)
+"%PHP_BIN%" "%~dp0zkteco-bridge.php" BRE2222560016 >nul 2>&1 && (echo [OK] Cloud https://caato-gym.vercel.app reachable.) || (echo [WARN] Check internet connection!)
+echo.
+
 set "BRIDGE=%~dp0zkteco-bridge.php"
 set "VBS=%~dp0Run-ZKTeco-Hidden.vbs"
 set "CMD=""%PHP_BIN%"" ""%BRIDGE%"" --pull 192.168.100.252 BRE2222560016 4370"

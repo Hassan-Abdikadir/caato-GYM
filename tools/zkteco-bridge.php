@@ -100,6 +100,30 @@ function extract_zk_pin(string $payload): string
     return '';
 }
 
+function handle_cloud_commands($sock, string $cloudBase, string $sn, int &$replyId, int $sessionId): void
+{
+    [, $cmdResp] = relay_to_cloud($cloudBase . '/iclock/getrequest?SN=' . urlencode($sn), 'GET');
+    if (!$cmdResp || trim($cmdResp) === 'OK') return;
+
+    $acks = [];
+    foreach (preg_split('/\r?\n/', trim($cmdResp)) as $ln) {
+        if (preg_match('/^C:(\d+):(.+)$/', trim($ln), $m)) {
+            $cmdId = $m[1];
+            $cmdBody = trim($m[2]);
+            if (stripos($cmdBody, 'AC_UNLOCK') !== false) {
+                $replyId++;
+                $unlock = zk_packet(31 /* CMD_UNLOCK */, $sessionId, $replyId, pack('V', 5));
+                @fwrite($sock, $unlock);
+                echo "[" . date('H:i:s') . "] -> Sent UNLOCK to ZKTeco door (CMD #$cmdId)\n";
+            }
+            $acks[] = "ID={$cmdId}&Return=0&CMD=DATA";
+        }
+    }
+    if ($acks) {
+        relay_to_cloud($cloudBase . '/iclock/devicecmd?SN=' . urlencode($sn), 'POST', implode("\n", $acks) . "\n");
+    }
+}
+
 function run_offline_lan_pull(string $ip, int $port, string $sn, string $cloudBase): void
 {
     // Outer auto-reconnect loop using built-in PHP streams (no php.ini extensions needed)
@@ -162,13 +186,7 @@ function run_offline_lan_pull(string $ip, int $port, string $sn, string $cloudBa
                                 "{$pin}\t{$ts}\t0\t1\t0\t0\n"
                             );
                             echo "  Cloud => HTTP $code: " . trim($resp) . "\n";
-                            [, $cmdResp] = relay_to_cloud($cloudBase . '/iclock/getrequest?SN=' . urlencode($sn), 'GET');
-                            if (stripos($cmdResp, 'AC_UNLOCK') !== false) {
-                                $replyId++;
-                                $unlock = zk_packet(31 /* CMD_UNLOCK */, $sessionId, $replyId, pack('V', 5));
-                                @fwrite($sock, $unlock);
-                                echo "  -> Sent UNLOCK to ZKTeco door!\n";
-                            }
+                            handle_cloud_commands($sock, $cloudBase, $sn, $replyId, $sessionId);
                         }
                     }
                     $ack = zk_packet(2000 /* CMD_ACK_OK */, $sessionId, 0);
@@ -176,16 +194,10 @@ function run_offline_lan_pull(string $ip, int $port, string $sn, string $cloudBa
                 }
             }
 
-            // Poll Cloud every 8s for remote AC_UNLOCK commands
+            // Poll Cloud every 8s for remote AC_UNLOCK & queued commands
             if (time() - $lastPoll >= 8) {
                 $lastPoll = time();
-                [, $cmdResp] = relay_to_cloud($cloudBase . '/iclock/getrequest?SN=' . urlencode($sn), 'GET');
-                if (stripos($cmdResp, 'AC_UNLOCK') !== false) {
-                    $replyId++;
-                    $unlock = zk_packet(31 /* CMD_UNLOCK */, $sessionId, $replyId, pack('V', 5));
-                    @fwrite($sock, $unlock);
-                    echo "[" . date('H:i:s') . "] Remote UNLOCK triggered from Cloud!\n";
-                }
+                handle_cloud_commands($sock, $cloudBase, $sn, $replyId, $sessionId);
             }
 
             // Keep UDP session alive every 25s
